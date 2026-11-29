@@ -110,7 +110,7 @@ Les frais de service configurés sont désormais un supplément unitaire factur�
 
 
 ### V7.4 — Relance WhatsApp
-Dans Paramètres > Paiement · Livraison · Expéditions, renseigner le numéro WhatsApp international de la boutique (ex. +225 07 00 00 00 00). Le numéro est enregistré dans la configuration existante. Dans le détail client, la relance est disponible pour les commandes en attente ou validées non payées, et masquée pour les commandes payées ou refusées. Le message prérempli est ouvert dans WhatsApp ; le client doit confirmer son envoi. Aucun statut de livraison distinct n’existe actuellement. Aucune migration SQL supplémentaire.
+Dans Paramètres > Paiement · Livraison · Expéditions, renseigner le numéro WhatsApp international de la boutique (ex. +225 07 00 00 00 00). Le numéro est enregistré dans la configuration existante. Dans le détail client, la relance est disponible après déclaration du règlement par le client et après confirmation par la boutique ; elle est masquée avant déclaration, en cas de rejet du règlement et pour les commandes refusées. Le message prérempli est ouvert dans WhatsApp ; le client doit confirmer son envoi. Aucun statut de livraison distinct n’existe actuellement. Aucune migration SQL supplémentaire.
 
 ## V7.5
 Panier de services : détail des prestations, aucune adresse ou option de livraison par boutique sans produit, frais nuls contrôlés côté serveur. Panier mixte : livraison des produits seulement, barème sur leur sous-total. Coordonnées client conservées. Aucune migration.
@@ -204,3 +204,6 @@ Les offres publiques sont mélangées à chaque chargement du catalogue (Fisher�
 
 ## V9.8 — Listes de réception cumulées
 Les quartiers de la ville du client, les villes hors de celle-ci et les moyens d’expédition sont cumulés à partir des boutiques du panier, sans doublons ni intersection obligatoire. Les choix sont vérifiés côté serveur. Le barème local est inchangé. Pour les expéditions, le tarif propre au vendeur est prioritaire ; si le vendeur ne dispose pas du moyen choisi, le plus bas tarif enregistré pour ce moyen dans le panier sert de référence. Les choix hors configuration sont signalés au client lors du calcul et au vendeur avant validation. Aucun paiement avant validation. Aucune migration SQL.
+
+## V9.9 — Relance après règlement
+Relance WhatsApp disponible après déclaration du règlement et après confirmation. Le numéro WhatsApp doit être renseigné. Aucun statut distinct de livraison ne permet encore de masquer la relance après réception. Aucune migration SQL.

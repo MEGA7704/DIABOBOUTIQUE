@@ -33,7 +33,7 @@ function openOrderDetails(o){
  const deliveryLine=shipping.mode==='pickup'?'Retrait à la boutique':shipping.mode==='local'?`${esc(shipping.city||'')} ${shipping.district?`· ${esc(shipping.district)}`:''} · Livraison locale`:`${esc(shipping.city||'')} · ${esc(shipping.method||'Expédition')}`;
  const addressText=o.delivery?.address||'Aucune adresse précisée';
  const note=o.status==='accepted'?(o.declaration?`Paiement déclaré : ${esc(o.declaration.method)} · ${esc(o.declaration.reference)}. Confirmation de la boutique en attente.`:(o.payment_notice?`Paiement non confirmé : ${esc(o.payment_notice)}`:'Cette commande a été validée par la boutique. Vous pouvez maintenant régler votre achat.')):o.status==='paid'?`Règlement confirmé : ${esc(o.payment_method||'')} · ${esc(o.payment_ref||'')}`:'';
- const canRemind=['pending','accepted'].includes(o.status);
+ const canRemind=o.status==='paid'||(o.status==='accepted'&&!!o.declaration);
  const whatsapp=String(o.whatsapp||'');
  const reminderText=()=>['Bonjour '+o.shop_name+',','Je souhaite relancer ma commande n° '+o.id+'.','Date : '+new Date(o.created).toLocaleString('fr-FR'),'Statut : '+(statusLabels[o.status]||o.status),'Articles :',...o.lines.map(l=>'- '+l.name+' × '+l.qty+' : '+money(l.price*l.qty)),'Total : '+money(o.total),'Merci de me tenir informé(e) de son traitement.'].join('\n');
  const dialog=document.createElement('dialog');dialog.className='order-detail-modal';

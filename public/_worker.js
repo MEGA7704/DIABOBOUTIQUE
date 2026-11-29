@@ -102,7 +102,7 @@ if(p.startsWith('/api/client/')){
  if(s.role!=='CLIENT')return fail('Accès client uniquement',403);
  const state=await getClientState();
  if(p==='/api/client/state'&&method==='GET')return json({...state,email:s.email});
- if(p==='/api/client/orders'&&method==='GET')return json(await Promise.all((await all('SELECT * FROM gg_orders WHERE uid=? ORDER BY created DESC',s.id)).map(async row=>({...orderView(row),whatsapp:['pending','accepted'].includes(row.status)?(await getConfig(row.shop))?.whatsapp||'':''}))));
+ if(p==='/api/client/orders'&&method==='GET')return json(await Promise.all((await all('SELECT * FROM gg_orders WHERE uid=? ORDER BY created DESC',s.id)).map(async row=>({...orderView(row),whatsapp:(row.status==='paid'||(row.status==='accepted'&&!!row.declaration))?(await getConfig(row.shop))?.whatsapp||'':''}))));
  if(method!=='POST')return fail('Méthode interdite',405);
  if(p==='/api/client/orders/declare'){
   const order=await one('SELECT * FROM gg_orders WHERE id=? AND uid=?',textVal(b.id,100),s.id);if(!order)return fail('Commande introuvable',404);
