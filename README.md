@@ -194,3 +194,10 @@ Les offres publiques sont mélangées à chaque chargement du catalogue (Fisher�
 ## V9.6 — Réception unique
 - Ville et adresse reprises des coordonnées enregistrées, sans champs dans le popup.
 - Choix commun livraison/expédition ou retrait; quartier et transporteur communs si nécessaires. Les frais restent calculés par boutique. Si aucune option commune ne convient, le client peut modifier ses coordonnées, choisir le retrait ou répartir ses achats.
+
+## V9.7 — Destinations de réception
+- Ville du client : quartiers locaux communs et barème automatique.
+- Hors ville : liste des villes configurées par les boutiques du panier, tarif fixe du moyen commun.
+- Pour une expédition hors ville, le point de réception est à convenir avec le destinataire.
+- Retrait gratuit et commandes de services sans livraison conservés.
+- Aucune migration SQL.
