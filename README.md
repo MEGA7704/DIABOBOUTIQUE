@@ -201,3 +201,6 @@ Les offres publiques sont mélangées à chaque chargement du catalogue (Fisher�
 - Pour une expédition hors ville, le point de réception est à convenir avec le destinataire.
 - Retrait gratuit et commandes de services sans livraison conservés.
 - Aucune migration SQL.
+
+## V9.8 — Listes de réception cumulées
+Les quartiers de la ville du client, les villes hors de celle-ci et les moyens d’expédition sont cumulés à partir des boutiques du panier, sans doublons ni intersection obligatoire. Les choix sont vérifiés côté serveur. Le barème local est inchangé. Pour les expéditions, le tarif propre au vendeur est prioritaire ; si le vendeur ne dispose pas du moyen choisi, le plus bas tarif enregistré pour ce moyen dans le panier sert de référence. Les choix hors configuration sont signalés au client lors du calcul et au vendeur avant validation. Aucun paiement avant validation. Aucune migration SQL.
