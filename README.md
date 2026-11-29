@@ -190,3 +190,7 @@ Les offres publiques sont mélangées à chaque chargement du catalogue (Fisher�
 ## V9.5 — Connexion client et livraison
 - Redirection client vers le catalogue public.
 - Coordonnées et ville communes préremplies, choix de réception par boutique, aucun retrait imposé en cas de ville non desservie.
+
+## V9.6 — Réception unique
+- Ville et adresse reprises des coordonnées enregistrées, sans champs dans le popup.
+- Choix commun livraison/expédition ou retrait; quartier et transporteur communs si nécessaires. Les frais restent calculés par boutique. Si aucune option commune ne convient, le client peut modifier ses coordonnées, choisir le retrait ou répartir ses achats.
