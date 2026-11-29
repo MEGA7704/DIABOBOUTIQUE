@@ -186,3 +186,7 @@ Logo optimisé, nom non répété dans le catalogue, dimensions adaptées aux pe
 
 ## V9.4 — Catalogue aléatoire
 Les offres publiques sont mélangées à chaque chargement du catalogue (Fisher–Yates). Les filtres et la pagination conservent cet ordre jusqu’au prochain chargement. Les espaces de gestion ne changent pas.
+
+## V9.5 — Connexion client et livraison
+- Redirection client vers le catalogue public.
+- Coordonnées et ville communes préremplies, choix de réception par boutique, aucun retrait imposé en cas de ville non desservie.
