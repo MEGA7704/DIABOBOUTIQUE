@@ -1,0 +1,14 @@
+ALTER TABLE gg_orders ADD COLUMN central INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE gg_orders ADD COLUMN forwarded INTEGER;
+ALTER TABLE gg_orders ADD COLUMN fulfilment TEXT NOT NULL DEFAULT '';
+ALTER TABLE gg_orders ADD COLUMN parcel TEXT;
+ALTER TABLE gg_orders ADD COLUMN payout_ref TEXT;
+ALTER TABLE gg_orders ADD COLUMN payout_at INTEGER;
+CREATE UNIQUE INDEX gg_central_payment_ref ON gg_orders(payment_ref) WHERE central=1 AND payment_ref IS NOT NULL;
+CREATE UNIQUE INDEX gg_central_payout_ref ON gg_orders(payout_ref) WHERE payout_ref IS NOT NULL;
+CREATE TABLE gg_central_settings(id INTEGER PRIMARY KEY CHECK(id=1),wave TEXT NOT NULL,whatsapp TEXT NOT NULL);
+CREATE TABLE gg_central_expenses(id TEXT PRIMARY KEY,label TEXT NOT NULL,amount INTEGER NOT NULL CHECK(amount>0),reference TEXT NOT NULL UNIQUE,created INTEGER NOT NULL);
+ALTER TABLE gg_orders ADD COLUMN paid_at INTEGER;
+ALTER TABLE gg_orders ADD COLUMN shop_notice TEXT;
+ALTER TABLE gg_orders ADD COLUMN client_notice TEXT;
+UPDATE gg_orders SET central=1 WHERE status='pending' AND declaration IS NULL;

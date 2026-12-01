@@ -1,3 +1,30 @@
+# DIABO BOUTIQUE V10.1 — Notifications manuelles
+
+## Déploiement obligatoire
+
+1. Sauvegarder D1 et R2. Tester sur une copie de la base avant production.
+2. Depuis le projet, exécuter `npx wrangler d1 migrations apply mirabelle_d1 --remote` (migration 0006). Ne pas recréer D1, KV ou R2.
+3. Déployer le dossier `public` avec la configuration existante, puis ouvrir Super Admin > Paiement. Renseigner et vérifier le véritable lien marchand Wave de DIABO BOUTIQUE et le WhatsApp central. Le compte Wave des boutiques n'est plus utilisé pour les nouvelles commandes.
+4. Tester une commande de faible montant de bout en bout avec un compte client et une boutique de test.
+
+## Fonctionnement
+
+- Toutes les nouvelles sous-commandes et les anciennes commandes encore en attente de validation sont centralisées. Les commandes déjà acceptées ou payées avant la migration restent dans leur circuit d'origine afin de ne pas changer le bénéficiaire d'un paiement potentiellement déjà effectué. Le Super Admin voit aussi cet historique.
+- Transmission par le Super Admin, acceptation boutique, paiement Wave déclaré par le client, rapprochement manuel par le Super Admin, stock et vente boutique enregistrés. Le vendeur ne reçoit pas de fonds en caisse avant le reversement. Les frais de livraison sont conservés dans la trésorerie centrale, hors chiffre d'affaires boutique. Aucun taux de commission n'a été fixé : reversement intégral du sous-total articles, après livraison/prestation terminée, en une fois. Le transfert réel est effectué hors application, puis enregistré avec référence.
+- Dépôt de colis, quantité, observations, étiquette 100 x 150 mm par colis, expédition puis confirmation livraison. Retrait gratuit à l'entrepôt pour les nouvelles commandes. Pour les services, confirmation de réalisation sans colis. L'étiquette reprend la liste de la sous-commande (pas une ventilation par colis) ; contrôler l'impression si la liste est longue. Les étiquettes contiennent des coordonnées personnelles : accès réservé à l'administration.
+- Trésorerie des commandes centralisées : entrées rapprochées, sorties charges et reversements, dettes boutiques et solde théorique. Ne pas confondre avec le solde du compte Wave ni les abonnements historiques. Bilan par boutique imprimable.
+- Les références de paiements centralisés sont uniques, avec contrôle du montant exact et des droits. Les stocks ne sont pas réservés avant paiement ; vérifier disponibilité avant d'accepter et traiter manuellement les litiges. Remboursements, annulations après règlement, reversements partiels, rapprochement automatique Wave et ventilation par colis ne sont pas implémentés. Vérifier les conditions contractuelles Wave et les obligations applicables avant encaissement pour compte de tiers.
+
+## Notifications manuelles exclusivement
+
+Le Super Admin dispose de liens WhatsApp et SMS préremplis dans les actions des commandes, adaptés à leur état : transmission boutique, confirmation client, paiement, réception entrepôt, expédition, livraison et reversement. Le Super Admin vérifie puis envoie chaque message dans son application. Aucun appel API Meta ni SMS automatique, aucune preuve d’envoi ou de réception enregistrée. Les frais SMS éventuels dépendent de l’opérateur. Les statuts internes restent indépendants des messages externes. Aucune migration supplémentaire au-delà de 0006 de la V10.0.
+
+## Vérifications locales
+
+`npm test` couvre le nouveau cycle central, les droits, paiements, stocks, colis, reversements, charges, tarifs, services et R2 simulé. Le rendu navigateur, les étiquettes physiques, les liens WhatsApp/SMS et le paiement Wave réel restent à valider avant production.
+
+---
+
 # DIABO BOUTIQUE — adaptation Cloudflare
 
 Version intermédiaire, à valider avant exploitation commerciale. Les modules HTML d'origine sont conservés dans public/gestion.html, avec stockage D1 et contrôle de concurrence optimiste. Le serveur ne recalcule pas encore les écritures financières : les administrateurs transmettent un instantané JSON. Ne pas utiliser pour des données réelles avant audit et tests.
