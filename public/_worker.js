@@ -91,6 +91,16 @@ if(s.force)return fail('Changez votre mot de passe',403);
 const activeShop = row => row && row.status==='active' && (row.expiry===null || row.expiry>now());
 const textVal=(v,max=150)=>typeof v==='string'?v.trim().slice(0,max):'';
 const parseState=row=>({version:row.version,profile:JSON.parse(row.profile),delivery:JSON.parse(row.delivery),cart:JSON.parse(row.cart),favorites:JSON.parse(row.favorites)});
+// A notification is specific to the current workflow stage and recipient.
+function noticeStage(o,recipient){
+ if(!['shop','client'].includes(recipient))return null;
+ if(o.status==='pending'&&o.forwarded)return recipient==='shop'?'forwarded':null;
+ if(o.status==='accepted')return recipient==='client'?(o.declaration?'declared:'+o.declaration.id:'accepted:'+o.updated):null;
+ if(o.status!=='paid')return null;
+ if(o.payout_at)return recipient==='shop'?'payout':null;
+ if(['delivered','shipped','warehouse'].includes(o.fulfilment))return recipient==='client'?o.fulfilment:null;
+ return 'paid';
+}
 const orderView=row=>({central:!!row.central,paid_at:row.paid_at,shop_notice:row.shop_notice,client_notice:row.client_notice,forwarded:row.forwarded,fulfilment:row.fulfilment,parcel:row.parcel?JSON.parse(row.parcel):null,payout_at:row.payout_at,payout_ref:row.payout_ref,id:row.id,checkout:row.checkout,shop_name:row.shop_name,lines:JSON.parse(row.lines),total:row.total,delivery:JSON.parse(row.delivery),status:row.status,created:row.created,updated:row.updated,payment_method:row.payment_method,payment_ref:row.payment_ref,declaration:row.declaration?JSON.parse(row.declaration):null,payment_notice:row.payment_notice||''});
 const getClientState=async()=>{await q('INSERT OR IGNORE INTO gg_client_state(uid) VALUES(?)',s.id).run();return parseState(await one('SELECT * FROM gg_client_state WHERE uid=?',s.id));};
 const offer=async id=>one(publicSelect+" AND p.id=?",now(),id);
@@ -186,7 +196,7 @@ if(p.startsWith('/api/admin/central')){
  const settings=await centralSettings();
  if(p==='/api/admin/central'&&method==='GET'){
   const rows=await all('SELECT o.*,g.phone shop_phone,g.location shop_location FROM gg_orders o LEFT JOIN gg_shops g ON g.id=o.shop ORDER BY o.created DESC');
-  return json({settings,shops:await all('SELECT id,name FROM gg_shops ORDER BY name'),orders:await Promise.all(rows.map(async o=>({...orderView(o),shop:o.shop,shop_phone:(await getConfig(o.shop))?.whatsapp||o.shop_phone,shop_location:o.shop_location}))),expenses:await all('SELECT * FROM gg_central_expenses ORDER BY created DESC')});
+  return json({settings,shops:await all('SELECT id,name FROM gg_shops ORDER BY name'),orders:await Promise.all(rows.map(async o=>({...orderView(o),notice_stages:{shop:noticeStage(orderView(o),'shop'),client:noticeStage(orderView(o),'client')},shop:o.shop,shop_phone:(await getConfig(o.shop))?.whatsapp||o.shop_phone,shop_location:o.shop_location}))),expenses:await all('SELECT * FROM gg_central_expenses ORDER BY created DESC')});
  }
  if(method!=='POST')return fail('Méthode interdite',405);
  if(p==='/api/admin/central/settings'){
@@ -199,6 +209,17 @@ if(p.startsWith('/api/admin/central')){
   await q('INSERT INTO gg_central_expenses VALUES(?,?,?,?,?)',uuid(),label,amount,reference,now()).run();return json({ok:true});
  }
  const o=await one('SELECT * FROM gg_orders WHERE id=? AND central=1',textVal(b.id,100));if(!o)return fail('Commande centrale introuvable',404);
+ if(p==='/api/admin/central/notice'){
+  const recipient=b.recipient,channel=b.channel,stage=noticeStage(orderView(o),recipient);
+  if(!stage||stage!==b.stage||!['whatsapp','sms'].includes(channel))return fail('Notification indisponible ou étape modifiée',409);
+  const column=recipient==='shop'?'shop_notice':'client_notice';
+  let previous;try{previous=JSON.parse(o[column]||'null')}catch{}
+  if(previous?.stage===stage)return fail('Notification déjà confirmée',409);
+  const record=JSON.stringify({stage,channel,at:now(),by:s.id});
+  const r=await q(`UPDATE gg_orders SET ${column}=? WHERE id=? AND updated=? AND ${column} IS ?`,record,o.id,o.updated,o[column]).run();
+  if(!r.meta.changes)return fail('Commande modifiée, actualisez la page',409);
+  await audit('central notice '+recipient+' '+stage+' '+o.id,s);return json({ok:true});
+ }
  let result;
  if(p==='/api/admin/central/forward'){
   if(!settings.wave)return fail('Configurez le compte Wave central avant transmission');

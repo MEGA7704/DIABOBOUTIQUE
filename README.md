@@ -234,3 +234,9 @@ Les quartiers de la ville du client, les villes hors de celle-ci et les moyens d
 
 ## V9.9 — Relance après règlement
 Relance WhatsApp disponible après déclaration du règlement et après confirmation. Le numéro WhatsApp doit être renseigné. Aucun statut distinct de livraison ne permet encore de masquer la relance après réception. Aucune migration SQL.
+
+## V10.2 — Navigation stable et interfaces administratives
+Navigation interne sans rechargement complet entre les sections Super Admin, client et catalogue d'accueil. Menu conservé, lien actif et indicateur de chargement. Les pages centrales utilisent des formulaires adaptatifs, des tableaux harmonisés et des actions différenciées. Les anciennes liaisons et la migration 0006 restent inchangées. Aucun nouveau SQL. Les commissions proposées ne sont pas intégrées dans cette version. Tests métier et syntaxe vérifiés ; rendu navigateur à valider après déploiement.
+
+## V10.3 — Suivi des notifications manuelles
+Après envoi réel via WhatsApp ou SMS, confirmer le canal utilisé. Les deux liens sont désactivés pour ce destinataire et cette étape, avec date de confirmation. Les notifications de la nouvelle étape sont disponibles automatiquement. Données persistées dans D1 (colonnes shop_notice/client_notice de la migration 0006). Aucun accusé de réception externe ni historique exhaustif des étapes : le dernier envoi par destinataire est conservé. Aucune migration supplémentaire.

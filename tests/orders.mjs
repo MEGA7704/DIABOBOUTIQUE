@@ -31,11 +31,22 @@ const allOrders=(await ok('admin/central',undefined,admin)).orders;const ao=allO
 assert.equal((await ok('shop/orders',undefined,a)).length,0);assert.equal((await req('shop/orders/status',{id:ao.id,status:'accepted'},a)).status,403);
 assert.equal((await req('admin/central/forward',{id:ao.id},a)).status,403);
 await ok('admin/central/forward',{id:ao.id},admin);await ok('admin/central/forward',{id:bo.id},admin);
+const noticeOrder=async()=> (await ok('admin/central',undefined,admin)).orders.find(o=>o.id===ao.id);
+const notice={id:ao.id,recipient:'shop',stage:'forwarded',channel:'whatsapp'};
+assert.equal((await req('admin/central/notice',notice,a)).status,403);
+await ok('admin/central/notice',notice,admin);
+assert.equal(JSON.parse((await noticeOrder()).shop_notice).stage,'forwarded');
+assert.equal((await req('admin/central/notice',{...notice,channel:'sms'},admin)).status,409);
+
 assert.equal((await req('shop/orders/status',{id:bo.id,status:'accepted'},a)).status,404);
 assert.equal((await ok('shop/orders',undefined,a)).length,1);
 const payment={id:ao.id,method:'Wave',reference:'RECU001',amount:1100};
 assert.equal((await req('client/orders/declare',payment,c)).status,409);
 await ok('shop/orders/status',{id:ao.id,status:'accepted'},a);
+let noticeCurrent=await noticeOrder();assert.ok(noticeCurrent.notice_stages.client.startsWith('accepted:'));
+assert.equal((await req('admin/central/notice',notice,admin)).status,409);
+await ok('admin/central/notice',{...notice,recipient:'client',stage:noticeCurrent.notice_stages.client},admin);
+
 assert.equal((await ok('client/orders',undefined,c)).find(o=>o.id===ao.id).delivery.payment.wave,wave);
 assert.equal((await req('client/orders/declare',{...payment,method:'Espèces'},c)).status,400);
 assert.equal((await req('client/orders/declare',payment,c2)).status,404);
@@ -45,11 +56,18 @@ await ok('admin/central/payment-reject',{id:ao.id,reason:'Non reçu'},admin);awa
 declared=(await ok('admin/central',undefined,admin)).orders.find(o=>o.id===ao.id).declaration;
 assert.equal((await req('admin/central/pay',{...payment,declarationId:declared.id,reference:'AUTRE-REF'},admin)).status,409);
 await ok('admin/central/pay',{...payment,declarationId:declared.id},admin);
+noticeCurrent=await noticeOrder();assert.equal(noticeCurrent.notice_stages.shop,'paid');assert.equal(noticeCurrent.notice_stages.client,'paid');
+await ok('admin/central/notice',{...notice,stage:'paid'},admin);
+await ok('admin/central/notice',{...notice,stage:'paid',recipient:'client',channel:'sms'},admin);
+
 assert.equal((await req('admin/central/pay',{...payment,declarationId:declared.id},admin)).status,409);
 let load=await ok('load',undefined,a);assert.equal(load.data.sales[0].total,1000);assert.equal(load.data.sales[0].payments.length,0);assert.equal(load.data.products[0].stock,3);
 assert.equal((await ok('catalog')).find(x=>x.id===ida).stock,3);
 assert.equal((await req('admin/central/payout',{id:ao.id,amount:1000,reference:'OUT-1'},admin)).status,409);
 await ok('admin/central/parcel',{id:ao.id,count:2,note:'Deux colis'},admin);
+assert.equal((await noticeOrder()).notice_stages.client,'warehouse');
+await ok('admin/central/notice',{...notice,recipient:'client',stage:'warehouse'},admin);
+
 assert.equal((await req('admin/central/parcel',{id:ao.id,count:2},admin)).status,409);
 await ok('admin/central/fulfil',{id:ao.id},admin);await ok('admin/central/fulfil',{id:ao.id},admin);
 await ok('admin/central/payout',{id:ao.id,amount:1000,reference:'OUT-1'},admin);
