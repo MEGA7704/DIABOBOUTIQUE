@@ -229,3 +229,8 @@ Les commandes refusées non masquées restent dans Mes commandes, avec un bouton
 
 ## Version 9.9.6
 Confirmation de suppression des commandes dans une boîte de dialogue personnalisée, avec bouton rouge Supprimer et Annuler. Aucune migration supplémentaire.
+
+## Version 9.9.7
+- Option Informer l’acheteur dans la création et modification des produits/services. Message obligatoire si activé, 2 000 caractères maximum.
+- Confirmation avant tout ajout ou augmentation de quantité ; contrôle côté serveur du message accepté. Annulation sans modification du panier.
+- Stockage dans le JSON existant gg_data : aucune migration SQL supplémentaire.
