@@ -1,30 +1,3 @@
-# DIABO BOUTIQUE V10.1 — Notifications manuelles
-
-## Déploiement obligatoire
-
-1. Sauvegarder D1 et R2. Tester sur une copie de la base avant production.
-2. Depuis le projet, exécuter `npx wrangler d1 migrations apply mirabelle_d1 --remote` (migration 0006). Ne pas recréer D1, KV ou R2.
-3. Déployer le dossier `public` avec la configuration existante, puis ouvrir Super Admin > Paiement. Renseigner et vérifier le véritable lien marchand Wave de DIABO BOUTIQUE et le WhatsApp central. Le compte Wave des boutiques n'est plus utilisé pour les nouvelles commandes.
-4. Tester une commande de faible montant de bout en bout avec un compte client et une boutique de test.
-
-## Fonctionnement
-
-- Toutes les nouvelles sous-commandes et les anciennes commandes encore en attente de validation sont centralisées. Les commandes déjà acceptées ou payées avant la migration restent dans leur circuit d'origine afin de ne pas changer le bénéficiaire d'un paiement potentiellement déjà effectué. Le Super Admin voit aussi cet historique.
-- Transmission par le Super Admin, acceptation boutique, paiement Wave déclaré par le client, rapprochement manuel par le Super Admin, stock et vente boutique enregistrés. Le vendeur ne reçoit pas de fonds en caisse avant le reversement. Les frais de livraison sont conservés dans la trésorerie centrale, hors chiffre d'affaires boutique. Aucun taux de commission n'a été fixé : reversement intégral du sous-total articles, après livraison/prestation terminée, en une fois. Le transfert réel est effectué hors application, puis enregistré avec référence.
-- Dépôt de colis, quantité, observations, étiquette 100 x 150 mm par colis, expédition puis confirmation livraison. Retrait gratuit à l'entrepôt pour les nouvelles commandes. Pour les services, confirmation de réalisation sans colis. L'étiquette reprend la liste de la sous-commande (pas une ventilation par colis) ; contrôler l'impression si la liste est longue. Les étiquettes contiennent des coordonnées personnelles : accès réservé à l'administration.
-- Trésorerie des commandes centralisées : entrées rapprochées, sorties charges et reversements, dettes boutiques et solde théorique. Ne pas confondre avec le solde du compte Wave ni les abonnements historiques. Bilan par boutique imprimable.
-- Les références de paiements centralisés sont uniques, avec contrôle du montant exact et des droits. Les stocks ne sont pas réservés avant paiement ; vérifier disponibilité avant d'accepter et traiter manuellement les litiges. Remboursements, annulations après règlement, reversements partiels, rapprochement automatique Wave et ventilation par colis ne sont pas implémentés. Vérifier les conditions contractuelles Wave et les obligations applicables avant encaissement pour compte de tiers.
-
-## Notifications manuelles exclusivement
-
-Le Super Admin dispose de liens WhatsApp et SMS préremplis dans les actions des commandes, adaptés à leur état : transmission boutique, confirmation client, paiement, réception entrepôt, expédition, livraison et reversement. Le Super Admin vérifie puis envoie chaque message dans son application. Aucun appel API Meta ni SMS automatique, aucune preuve d’envoi ou de réception enregistrée. Les frais SMS éventuels dépendent de l’opérateur. Les statuts internes restent indépendants des messages externes. Aucune migration supplémentaire au-delà de 0006 de la V10.0.
-
-## Vérifications locales
-
-`npm test` couvre le nouveau cycle central, les droits, paiements, stocks, colis, reversements, charges, tarifs, services et R2 simulé. Le rendu navigateur, les étiquettes physiques, les liens WhatsApp/SMS et le paiement Wave réel restent à valider avant production.
-
----
-
 # DIABO BOUTIQUE — adaptation Cloudflare
 
 Version intermédiaire, à valider avant exploitation commerciale. Les modules HTML d'origine sont conservés dans public/gestion.html, avec stockage D1 et contrôle de concurrence optimiste. Le serveur ne recalcule pas encore les écritures financières : les administrateurs transmettent un instantané JSON. Ne pas utiliser pour des données réelles avant audit et tests.
@@ -235,8 +208,7 @@ Les quartiers de la ville du client, les villes hors de celle-ci et les moyens d
 ## V9.9 — Relance après règlement
 Relance WhatsApp disponible après déclaration du règlement et après confirmation. Le numéro WhatsApp doit être renseigné. Aucun statut distinct de livraison ne permet encore de masquer la relance après réception. Aucune migration SQL.
 
-## V10.2 — Navigation stable et interfaces administratives
-Navigation interne sans rechargement complet entre les sections Super Admin, client et catalogue d'accueil. Menu conservé, lien actif et indicateur de chargement. Les pages centrales utilisent des formulaires adaptatifs, des tableaux harmonisés et des actions différenciées. Les anciennes liaisons et la migration 0006 restent inchangées. Aucun nouveau SQL. Les commissions proposées ne sont pas intégrées dans cette version. Tests métier et syntaxe vérifiés ; rendu navigateur à valider après déploiement.
+## V9.9.1 — retour au circuit autonome et interface V10.2
+Base fonctionnelle V9.9, navigation sans rechargement entre sections client et Super Admin, styles administratifs repris de V10.2. Super Admin limité aux boutiques, activations et récupération de mots de passe. Aucun endpoint de gestion centrale.
 
-## V10.3 — Suivi des notifications manuelles
-Après envoi réel via WhatsApp ou SMS, confirmer le canal utilisé. Les deux liens sont désactivés pour ce destinataire et cette étape, avec date de confirmation. Les notifications de la nouvelle étape sont disponibles automatiquement. Données persistées dans D1 (colonnes shop_notice/client_notice de la migration 0006). Aucun accusé de réception externe ni historique exhaustif des étapes : le dernier envoi par destinataire est conservé. Aucune migration supplémentaire.
+**Attention : avant retour depuis V10.x, sauvegarder D1 et vérifier les commandes centralisées.** Si la migration 0006 a été appliquée, exécuter `npx wrangler d1 execute mirabelle_d1 --remote --command "SELECT central,status,COUNT(*) AS nombre FROM gg_orders WHERE central=1 GROUP BY central,status"`. Si des lignes existent, ne pas déployer avant rapprochement des fonds, commandes, bénéficiaires de paiement et reversements. Cette archive ne convertit pas ces commandes et ne supprime aucune donnée centrale. Si aucune migration 0006 n’a été appliquée, cette requête n’est pas nécessaire. Pas de migration supplémentaire pour une installation V9.9.
