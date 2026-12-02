@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const source=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+const helpers=source.match(/const isFinishedOrder=.*\nconst selectClientOrders=.*;/)[0];
+const select=vm.runInNewContext(helpers+'\nselectClientOrders');
+const orders=[{id:1,status:'pending'},{id:2,status:'accepted'},{id:3,status:'paid'},{id:4,status:'rejected'},{id:5,status:'paid',history_hidden:true},{id:6,status:'rejected',history_hidden:true}];
+assert.equal(JSON.stringify(select(orders,false).map(x=>x.id)),'[1,2,4]');
+assert.equal(JSON.stringify(select(orders,true).map(x=>x.id)),'[3]');
+console.log('OK — commandes actives et historiques exclusifs.');

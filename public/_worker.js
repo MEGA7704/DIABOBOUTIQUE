@@ -102,8 +102,15 @@ if(p.startsWith('/api/client/')){
  if(s.role!=='CLIENT')return fail('Accès client uniquement',403);
  const state=await getClientState();
  if(p==='/api/client/state'&&method==='GET')return json({...state,email:s.email});
- if(p==='/api/client/orders'&&method==='GET')return json(await Promise.all((await all('SELECT * FROM gg_orders WHERE uid=? ORDER BY created DESC',s.id)).map(async row=>({...orderView(row),whatsapp:(row.status==='paid'||(row.status==='accepted'&&!!row.declaration))?(await getConfig(row.shop))?.whatsapp||'':''}))));
+ if(p==='/api/client/orders'&&method==='GET')return json(await Promise.all((await all('SELECT * FROM gg_orders WHERE uid=? ORDER BY created DESC',s.id)).map(async row=>({...orderView(row),history_hidden:!!row.client_history_hidden,whatsapp:(row.status==='paid'||(row.status==='accepted'&&!!row.declaration))?(await getConfig(row.shop))?.whatsapp||'':''}))));
  if(method!=='POST')return fail('Méthode interdite',405);
+ if(p==='/api/client/orders/hide'){
+  const order=await one('SELECT id,status FROM gg_orders WHERE id=? AND uid=?',textVal(b.id,100),s.id);
+  if(!order)return fail('Commande introuvable',404);
+  if(!['paid','rejected'].includes(order.status))return fail('Seules les commandes terminées peuvent être retirées de l’historique',409);
+  await q("UPDATE gg_orders SET client_history_hidden=1 WHERE id=? AND uid=? AND status IN ('paid','rejected')",order.id,s.id).run();
+  return json({ok:true});
+ }
  if(p==='/api/client/orders/declare'){
   const order=await one('SELECT * FROM gg_orders WHERE id=? AND uid=?',textVal(b.id,100),s.id);if(!order)return fail('Commande introuvable',404);
   if(order.status!=='accepted'||order.declaration)return fail('Commande non validée ou règlement déjà déclaré',409);

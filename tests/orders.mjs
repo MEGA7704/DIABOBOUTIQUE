@@ -2,7 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import worker from '../public/_worker.js';
-const sql=new DatabaseSync(':memory:');for(const name of ['0001_initial.sql','0002_client_orders.sql','0003_delivery.sql','0004_payment_declaration.sql'])sql.exec(fs.readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
+const sql=new DatabaseSync(':memory:');for(const name of ['0001_initial.sql','0002_client_orders.sql','0003_delivery.sql','0004_payment_declaration.sql','0006_client_history.sql'])sql.exec(fs.readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
 const stmt=(s,args=[])=>({bind:(...a)=>stmt(s,a),first:async()=>sql.prepare(s).get(...args)||null,all:async()=>({results:sql.prepare(s).all(...args)}),run:async()=>({meta:{changes:Number(sql.prepare(s).run(...args).changes)}})});
 const DB={prepare:s=>stmt(s),batch:async ss=>{sql.exec('BEGIN');try{const results=[];for(const st of ss)results.push(await st.run());sql.exec('COMMIT');return results}catch(e){sql.exec('ROLLBACK');throw e}}};
 const origin='https://test.example',env={DB};
@@ -24,8 +24,18 @@ const orders=await ok('client/orders',undefined,c);assert.equal(orders.length,2)
 let load=await ok('load',undefined,a);assert.equal(load.data.sales.length,0);assert.equal(load.data.products[0].stock,5);
 const payment={id:ao.id,method:'Espèces',reference:'RECU001',amount:1100};assert.equal((await req('shop/orders/pay',payment,a)).status,409);await ok('shop/orders/status',{id:ao.id,status:'accepted'},a);assert.equal((await ok('client/orders',undefined,c)).find(o=>o.id===ao.id).whatsapp,'');assert.equal((await ok('load',undefined,a)).data.sales.length,0);assert.equal((await req('shop/orders/pay',payment,a)).status,409);assert.equal((await req('shop/orders/pay',{...payment,amount:999},a)).status,409);assert.equal((await req('client/orders/declare',{...payment},c2)).status,404);await ok('client/orders/declare',payment,c);assert.equal((await ok('client/orders',undefined,c)).find(o=>o.id===ao.id).whatsapp,'2250700000000');let declared=(await ok('shop/orders',undefined,a))[0].declaration;assert.equal(declared.reference,payment.reference);assert.equal((await ok('load',undefined,a)).data.sales.length,0);assert.equal((await req('client/orders/declare',payment,c)).status,409);await ok('shop/orders/payment-reject',{id:ao.id,reason:'Non reçu'},a);assert.equal((await ok('client/orders',undefined,c)).find(o=>o.id===ao.id).payment_notice,'Non reçu');assert.equal((await ok('client/orders',undefined,c)).find(o=>o.id===ao.id).whatsapp,'');await ok('client/orders/declare',payment,c);declared=(await ok('shop/orders',undefined,a))[0].declaration;assert.equal((await req('shop/orders/pay',payment,a)).status,409);assert.equal((await req('shop/orders/pay',{...payment,declarationId:declared.id,reference:'AUTRE-REF'},a)).status,409);assert.equal((await req('shop/orders/pay',{...payment,declarationId:declared.id,amount:999},a)).status,400);await ok('shop/orders/pay',{...payment,declarationId:declared.id},a);assert.equal((await req('shop/orders/pay',payment,a)).status,409);
 load=await ok('load',undefined,a);assert.equal(load.data.sales.length,1);assert.equal(load.data.sales[0].total,1100);assert.equal(load.data.sales[0].payments[0].amount,1100);assert.equal(load.data.products[0].stock,3);assert.equal((await ok('catalog')).find(x=>x.id===ida).stock,3);assert.equal((await ok('load',undefined,b)).data.sales.length,0);assert.equal((await ok('client/orders',undefined,c)).filter(o=>o.status==='paid').length,1);assert.equal((await ok('client/orders',undefined,c)).find(o=>o.id===ao.id).whatsapp,'2250700000000');
+assert.equal((await req('client/orders/hide',{id:ao.id},c2)).status,404);
+assert.equal((await req('client/orders/hide',{id:bo.id},c)).status,409);
+assert.equal((await req('client/orders/hide',{id:ao.id},a)).status,403);
+await ok('client/orders/hide',{id:ao.id},c);
+await ok('client/orders/hide',{id:ao.id},c);
+assert.equal((await ok('client/orders',undefined,c)).find(o=>o.id===ao.id).history_hidden,true);
+assert.equal((await ok('shop/orders',undefined,a)).find(o=>o.id===ao.id).status,'paid');
+assert.deepEqual((await ok('load',undefined,a)).data,load.data);
+console.log('OK — historique masqué uniquement pour le client, vente et stock conservés.');
 await ok('save',{version:load.version,data:load.data},a);const after=await ok('load',undefined,a);after.data.sales=[];assert.equal((await req('save',{version:after.version,data:after.data},a)).status,409);
 await ok('shop/orders/status',{id:bo.id,status:'rejected'},b);assert.equal((await req('shop/orders/pay',{...payment,id:bo.id,amount:500},b)).status,409);
+await ok('client/orders/hide',{id:bo.id},c);assert.equal((await ok('client/orders',undefined,c)).find(o=>o.id===bo.id).history_hidden,true);assert.equal((await ok('shop/orders',undefined,b)).find(o=>o.id===bo.id).status,'rejected');
 assert.equal((await req('password',{current:'wrong',password:'Newpassword123'},c)).status,403);await ok('password',{current:'Motdepasse123',password:'Newpassword123'},c);assert.equal((await req('client/state',undefined,c)).status,401);
 console.log('OK — inscription, panier multi-boutiques, isolation, validation, paiement unique, stocks, vente, refus, mot de passe.');
 

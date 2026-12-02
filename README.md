@@ -212,3 +212,17 @@ Relance WhatsApp disponible après déclaration du règlement et après confirma
 Base fonctionnelle V9.9, navigation sans rechargement entre sections client et Super Admin, styles administratifs repris de V10.2. Super Admin limité aux boutiques, activations et récupération de mots de passe. Aucun endpoint de gestion centrale.
 
 **Attention : avant retour depuis V10.x, sauvegarder D1 et vérifier les commandes centralisées.** Si la migration 0006 a été appliquée, exécuter `npx wrangler d1 execute mirabelle_d1 --remote --command "SELECT central,status,COUNT(*) AS nombre FROM gg_orders WHERE central=1 GROUP BY central,status"`. Si des lignes existent, ne pas déployer avant rapprochement des fonds, commandes, bénéficiaires de paiement et reversements. Cette archive ne convertit pas ces commandes et ne supprime aucune donnée centrale. Si aucune migration 0006 n’a été appliquée, cette requête n’est pas nécessaire. Pas de migration supplémentaire pour une installation V9.9.
+
+## V9.9.2 — Historique client
+- Articles cliquables dans le détail des achats payés ; relance retirée de ce popup uniquement.
+- Suppression individuelle de l’historique client, sans supprimer la commande de Mes commandes ni les ventes et stocks de la boutique.
+- Avant déploiement, appliquer la migration D1 0006 via `npm run migrate`.
+
+## V9.9.3 — Mes favoris
+Liste verticale de tous les favoris, liens de détail, retrait individuel et ajout au panier. Les articles indisponibles restent retirables. Réutilise le stockage client existant ; aucune nouvelle migration D1.
+
+## V9.9.4 — Classement des commandes client
+Les commandes payées et refusées sont exclusivement dans l’historique (sauf celles masquées par le client). Les commandes en attente ou validées restent dans Mes commandes jusqu’à la décision finale. Le classement est recalculé à chaque consultation ou actualisation. Les commandes refusées peuvent aussi être masquées. Aucune nouvelle migration D1. Il n’existe pas de statut distinct de livraison.
+
+## V9.9.5 — Suppression des commandes refusées
+Les commandes refusées non masquées restent dans Mes commandes, avec un bouton Supprimer. Les commandes payées restent exclusivement dans Mon historique d’achats. La suppression réutilise la migration 0006 et ne modifie pas les données boutique.
