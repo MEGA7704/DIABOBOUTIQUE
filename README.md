@@ -226,3 +226,6 @@ Les commandes payées et refusées sont exclusivement dans l’historique (sauf 
 
 ## V9.9.5 — Suppression des commandes refusées
 Les commandes refusées non masquées restent dans Mes commandes, avec un bouton Supprimer. Les commandes payées restent exclusivement dans Mon historique d’achats. La suppression réutilise la migration 0006 et ne modifie pas les données boutique.
+
+## Version 9.9.6
+Confirmation de suppression des commandes dans une boîte de dialogue personnalisée, avec bouton rouge Supprimer et Annuler. Aucune migration supplémentaire.
