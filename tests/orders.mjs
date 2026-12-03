@@ -96,3 +96,16 @@ large.data.products.push({id:'extra',name:'Article supplémentaire',type:'Produi
 await ok('save',{version:large.version,data:large.data},a);assert.equal(heads,0);
 assert.equal((await ok('catalog')).filter(p=>p.id.startsWith(a.shop.id+'-bulk')).length,250);
 console.log('OK — 250 produits publiés et sauvegarde supplémentaire sans contrôle R2 redondant.');
+// Vérifier que les ajouts successifs ne réécrivent pas les anciennes fiches.
+sql.exec(`CREATE TEMP TABLE public_writes(op TEXT); CREATE TEMP TRIGGER track_ins AFTER INSERT ON gg_public BEGIN INSERT INTO public_writes VALUES('insert'); END; CREATE TEMP TRIGGER track_upd AFTER UPDATE ON gg_public BEGIN INSERT INTO public_writes VALUES('update'); END; CREATE TEMP TRIGGER track_del AFTER DELETE ON gg_public BEGIN INSERT INTO public_writes VALUES('delete'); END;`);
+const d=await account('delta@test.ci','shop');
+let delta={...base,products:Array.from({length:6},(_,i)=>({...base.products[0],id:'p'+i,name:'Produit '+i}))};
+await ok('save',{version:0,data:delta},d);
+for(let i=6;i<40;i++){
+ sql.exec('DELETE FROM public_writes');
+ const loaded=await ok('load',undefined,d);loaded.data.products.push({...base.products[0],id:'p'+i,name:'Produit '+i});
+ await ok('save',{version:loaded.version,data:loaded.data},d);
+ assert.deepEqual(sql.prepare('SELECT op FROM public_writes').all().map(r=>r.op),['insert']);
+ assert.equal((await ok('load',undefined,d)).data.products.length,i+1);
+}
+console.log('OK — passage de 6 à 40 articles, un seul ajout public par sauvegarde, aucun ancien article réécrit.');

@@ -240,3 +240,9 @@ Confirmation de suppression des commandes dans une boîte de dialogue personnali
 - Les images R2 déjà enregistrées ne sont plus vérifiées à chaque sauvegarde ; les nouvelles références restent contrôlées.
 - Une erreur de sauvegarde ne bloque plus les sauvegardes suivantes.
 - Les limites techniques de taille du stockage D1 existant restent applicables. Aucune migration supplémentaire.
+
+## Version 9.9.9
+- Publication différentielle : seuls les articles nouveaux, modifiés ou dépubliés entraînent une écriture dans gg_public.
+- Enregistrement produit avant actualisation de l'interface, notification de succès après confirmation du serveur, conservation du formulaire en cas d'erreur et message HTTP explicite.
+- Indicateur de version visible dans Produits & services. Pas de quota commercial d'articles ; limites techniques D1 et taille de l'état global toujours applicables.
+- Aucune nouvelle migration. Tests SQLite locaux : ajouts successifs de 6 à 40 articles, sans réécriture des fiches précédentes ; tests existants de 250 articles. La cause exacte du blocage en production reste à confirmer.
