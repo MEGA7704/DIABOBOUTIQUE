@@ -85,3 +85,14 @@ imageLoad=await ok('load',undefined,a);imageLoad.data.products[0].published=fals
 assert.equal((await getImage()).status,404);assert.equal((await getImage(b)).status,404);assert.equal((await getImage(a)).status,200);
 const otherLoad=await ok('load',undefined,b);otherLoad.data.products[0].publicImage=url;assert.equal((await req('save',{version:otherLoad.version,data:otherLoad.data},b)).status,400);
 console.log('OK — R2 simulé, migration, publication, confidentialité, isolation.');
+
+// Catalogue étendu : les photos déjà enregistrées ne doivent pas consommer de sous-requêtes R2.
+let heads=0;const originalHead=env.MEDIA.head;env.MEDIA.head=async k=>{heads++;return originalHead(k)};
+let large=await ok('load',undefined,a);
+for(let i=0;i<250;i++)large.data.products.push({id:'bulk'+i,name:'Article '+i,type:'Produit',price:100,cost:50,stock:10,published:true,publicImage:url});
+await ok('save',{version:large.version,data:large.data},a);assert.equal(heads,0);
+large=await ok('load',undefined,a);assert.equal(large.data.products.filter(p=>p.id.startsWith('bulk')).length,250);
+large.data.products.push({id:'extra',name:'Article supplémentaire',type:'Produit',price:100,stock:1,published:true});
+await ok('save',{version:large.version,data:large.data},a);assert.equal(heads,0);
+assert.equal((await ok('catalog')).filter(p=>p.id.startsWith(a.shop.id+'-bulk')).length,250);
+console.log('OK — 250 produits publiés et sauvegarde supplémentaire sans contrôle R2 redondant.');

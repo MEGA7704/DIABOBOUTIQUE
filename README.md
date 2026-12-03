@@ -234,3 +234,9 @@ Confirmation de suppression des commandes dans une boîte de dialogue personnali
 - Option Informer l’acheteur dans la création et modification des produits/services. Message obligatoire si activé, 2 000 caractères maximum.
 - Confirmation avant tout ajout ou augmentation de quantité ; contrôle côté serveur du message accepté. Annulation sans modification du panier.
 - Stockage dans le JSON existant gg_data : aucune migration SQL supplémentaire.
+
+## Version 9.9.8
+- Aucun quota commercial de références par boutique, quel que soit le plan.
+- Les images R2 déjà enregistrées ne sont plus vérifiées à chaque sauvegarde ; les nouvelles références restent contrôlées.
+- Une erreur de sauvegarde ne bloque plus les sauvegardes suivantes.
+- Les limites techniques de taille du stockage D1 existant restent applicables. Aucune migration supplémentaire.
