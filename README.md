@@ -1,3 +1,7 @@
+## V9.9.10
+
+Suppression logique des produits et services : retrait du catalogue, des nouvelles ventes et des étiquettes, conservation des références historiques et des commandes existantes. Aucune migration SQL.
+
 # DIABO BOUTIQUE — adaptation Cloudflare
 
 Version intermédiaire, à valider avant exploitation commerciale. Les modules HTML d'origine sont conservés dans public/gestion.html, avec stockage D1 et contrôle de concurrence optimiste. Le serveur ne recalcule pas encore les écritures financières : les administrateurs transmettent un instantané JSON. Ne pas utiliser pour des données réelles avant audit et tests.
