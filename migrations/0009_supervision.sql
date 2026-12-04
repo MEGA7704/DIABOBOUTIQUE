@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS gg_supervision_notifications (id TEXT PRIMARY KEY, checkout TEXT NOT NULL, recipient TEXT NOT NULL, stage TEXT NOT NULL, channel TEXT NOT NULL CHECK(channel IN ('whatsapp','sms')), actor TEXT NOT NULL, created INTEGER NOT NULL, UNIQUE(checkout,recipient,stage,channel));

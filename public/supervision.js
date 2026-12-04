@@ -1,0 +1,3 @@
+export const labels={pending:'En attente',accepted:'Acceptée',paid:'Payée',rejected:'Refusée',received:'À traiter',transmitted:'Transmise aux boutiques',legacy:'Ancien circuit'};
+export function groupOrders(rows){const map=new Map();for(const x of rows){if(!map.has(x.checkout))map.set(x.checkout,{id:x.checkout,created:x.created,rows:[],total:0});const g=map.get(x.checkout);g.rows.push(x);g.total+=x.total;}return [...map.values()].map(g=>{const states=new Set(g.rows.map(x=>x.status));g.status=g.rows[0].central_status==='received'?'received':states.size===1?g.rows[0].status:'mixed';g.reference='CMD-'+new Date(g.created).getUTCFullYear()+'-'+g.id.toUpperCase();return g;});}
+export const statusLabel=s=>labels[s]|| (s==='mixed'?'Traitement partiel':s||'—');

@@ -99,11 +99,43 @@ const offer=async id=>one(publicSelect+" AND p.id=?",now(),id);
 const getConfig=async shop=>{const row=await one('SELECT config FROM gg_delivery_config WHERE shop=?',shop);return row?JSON.parse(row.config):null};
 const legacyWave=data=>{const wave=String(data?.company?.wavePaymentUrl||'').trim();return /^https:\/\/pay\.wave\.com\/m\/[A-Za-z0-9_-]+\/c\/ci\/\?amount=$/.test(wave)?wave:''};
 const pilot=e.CENTRAL_PILOT==='true';
-const tariff=async()=>{const row=await one('SELECT tariff FROM gg_central_settings WHERE id=1');return row?JSON.parse(row.tariff):defaultTariff};
+// Dedicated tariff storage avoids collisions with legacy Wave/WhatsApp settings.
+const ensureTariffTable=()=>q('CREATE TABLE IF NOT EXISTS gg_shipping_tariffs (id INTEGER PRIMARY KEY CHECK(id=1), tariff TEXT NOT NULL)').run();
+const tariff=async()=>{
+ await ensureTariffTable();
+ let row=await one('SELECT tariff FROM gg_shipping_tariffs WHERE id=1');
+ if(!row){
+  const columns=await all('PRAGMA table_info(gg_central_settings)');
+  let initial=defaultTariff;
+  if(columns.some(c=>c.name==='tariff')){
+   const legacy=await one('SELECT tariff FROM gg_central_settings WHERE id=1');
+   if(legacy?.tariff){try{initial=validateTariff(JSON.parse(legacy.tariff))}catch{console.warn('DIABO: ancien barème invalide, barème par défaut utilisé; données historiques conservées.')}}
+  }
+  await q('INSERT INTO gg_shipping_tariffs (id,tariff) VALUES(1,?) ON CONFLICT(id) DO NOTHING',JSON.stringify(initial)).run();
+  row=await one('SELECT tariff FROM gg_shipping_tariffs WHERE id=1');
+ }
+ return validateTariff(JSON.parse(row.tariff));
+};
 if(p.startsWith('/api/central/admin/')){
  if(s.role!=='SUPER_ADMIN')return fail('Accès interdit',403);
- if(p==='/api/central/admin/tariff'){if(method==='GET')return json({pilot,tariff:await tariff()});if(method!=='POST')return fail('Méthode interdite',405);let t;try{t=validateTariff(b.tariff)}catch(err){return fail(err.message)}await q('INSERT INTO gg_central_settings VALUES(1,?) ON CONFLICT(id) DO UPDATE SET tariff=excluded.tariff',JSON.stringify(t)).run();return json({ok:true});}
- if(p==='/api/central/admin/orders'&&method==='GET')return json((await all('SELECT o.*,c.status AS central_status FROM gg_orders o LEFT JOIN gg_central_orders c ON c.checkout=o.checkout ORDER BY o.created DESC')).map(x=>({...orderView(x),central_status:x.central_status})));
+ if(p==='/api/central/admin/tariff'){if(method==='GET')return json({pilot,tariff:await tariff()});if(method!=='POST')return fail('Méthode interdite',405);let t;try{t=validateTariff(b.tariff)}catch(err){return fail(err.message)}await ensureTariffTable();await q('INSERT INTO gg_shipping_tariffs (id,tariff) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET tariff=excluded.tariff',JSON.stringify(t)).run();return json({ok:true});}
+ if(p==='/api/central/admin/orders'&&method==='GET'){
+  await q(`CREATE TABLE IF NOT EXISTS gg_supervision_notifications (id TEXT PRIMARY KEY, checkout TEXT NOT NULL, recipient TEXT NOT NULL, stage TEXT NOT NULL, channel TEXT NOT NULL CHECK(channel IN ('whatsapp','sms')), actor TEXT NOT NULL, created INTEGER NOT NULL, UNIQUE(checkout,recipient,stage,channel))`).run();
+  return json((await all('SELECT o.*,c.status AS central_status,sh.phone AS shop_phone FROM gg_orders o LEFT JOIN gg_central_orders c ON c.checkout=o.checkout LEFT JOIN gg_shops sh ON sh.id=o.shop ORDER BY o.created DESC')).map(x=>({...orderView(x),central_status:x.central_status,shop_phone:x.shop_phone})));
+ }
+ if(p==='/api/central/admin/notifications'&&method==='GET')return json(await all('SELECT checkout,recipient,stage,channel,created FROM gg_supervision_notifications ORDER BY created DESC'));
+ if(p==='/api/central/admin/notifications'&&method==='POST'){
+  const checkout=textVal(b.checkout,100),recipient=textVal(b.recipient,100),channel=b.channel;
+  if(!['whatsapp','sms'].includes(channel))return fail('Canal invalide');
+  const o=await one('SELECT o.*,c.status AS central_status FROM gg_orders o LEFT JOIN gg_central_orders c ON c.checkout=o.checkout WHERE o.checkout=? AND o.id=?',checkout,recipient);
+  if(!o)return fail('Commande introuvable',404);
+  const stage=(o.central_status||'legacy')+':'+o.status;
+  if(stage!==b.stage)return fail('Statut modifié, actualisez la page',409);
+  const stamp=now();
+  const result=await q('INSERT INTO gg_supervision_notifications(id,checkout,recipient,stage,channel,actor,created) VALUES(?,?,?,?,?,?,?) ON CONFLICT(checkout,recipient,stage,channel) DO '+(b.resend===true?'UPDATE SET actor=excluded.actor,created=excluded.created':'NOTHING'),uuid(),checkout,recipient,stage,channel,s.id,stamp).run();
+  if(!result.meta.changes)return fail('Envoi déjà déclaré',409);
+  await audit('notification '+channel+' '+recipient+' '+stage,s);return json({ok:true});
+ }
  if(p==='/api/central/admin/transition'&&method==='POST'){if(!['transmitted','rejected'].includes(b.status))return fail('Transition invalide');const stamp=now(),id=textVal(b.checkout,100);const guard="EXISTS(SELECT 1 FROM gg_central_orders WHERE checkout=? AND status='received')";const stm=[q('INSERT INTO gg_central_events SELECT ?,?,?,?,? WHERE '+guard,uuid(),id,s.id,b.status,stamp,id)];if(b.status==='rejected')stm.push(q("UPDATE gg_orders SET status='rejected',updated=? WHERE checkout=? AND "+guard,stamp,id,id));stm.push(q("UPDATE gg_central_orders SET status=?,updated=? WHERE checkout=? AND status='received'",b.status,stamp,id));const res=await D.batch(stm);if(!res.at(-1).meta.changes)return fail('Commande déjà traitée',409);return json({ok:true});}
  return fail('Route inconnue',404);
 }
