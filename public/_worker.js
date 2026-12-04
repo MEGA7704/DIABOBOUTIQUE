@@ -1,3 +1,4 @@
+import {defaultTariff,validateTariff,centralFees} from './central.js';
 const plans={FREE:[0,5],STANDARD:[2500,30],BUSINESS:[25000,365],ULTIMATE:[250000,null]};
 const uuid=()=>crypto.randomUUID(), now=()=>Date.now(), enc=new TextEncoder();
 const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');
@@ -97,6 +98,15 @@ const getClientState=async()=>{await q('INSERT OR IGNORE INTO gg_client_state(ui
 const offer=async id=>one(publicSelect+" AND p.id=?",now(),id);
 const getConfig=async shop=>{const row=await one('SELECT config FROM gg_delivery_config WHERE shop=?',shop);return row?JSON.parse(row.config):null};
 const legacyWave=data=>{const wave=String(data?.company?.wavePaymentUrl||'').trim();return /^https:\/\/pay\.wave\.com\/m\/[A-Za-z0-9_-]+\/c\/ci\/\?amount=$/.test(wave)?wave:''};
+const pilot=e.CENTRAL_PILOT==='true';
+const tariff=async()=>{const row=await one('SELECT tariff FROM gg_central_settings WHERE id=1');return row?JSON.parse(row.tariff):defaultTariff};
+if(p.startsWith('/api/central/admin/')){
+ if(s.role!=='SUPER_ADMIN')return fail('Accès interdit',403);
+ if(p==='/api/central/admin/tariff'){if(method==='GET')return json({pilot,tariff:await tariff()});if(method!=='POST')return fail('Méthode interdite',405);let t;try{t=validateTariff(b.tariff)}catch(err){return fail(err.message)}await q('INSERT INTO gg_central_settings VALUES(1,?) ON CONFLICT(id) DO UPDATE SET tariff=excluded.tariff',JSON.stringify(t)).run();return json({ok:true});}
+ if(p==='/api/central/admin/orders'&&method==='GET')return json((await all('SELECT o.*,c.status AS central_status FROM gg_orders o LEFT JOIN gg_central_orders c ON c.checkout=o.checkout ORDER BY o.created DESC')).map(x=>({...orderView(x),central_status:x.central_status})));
+ if(p==='/api/central/admin/transition'&&method==='POST'){if(!['transmitted','rejected'].includes(b.status))return fail('Transition invalide');const stamp=now(),id=textVal(b.checkout,100);const guard="EXISTS(SELECT 1 FROM gg_central_orders WHERE checkout=? AND status='received')";const stm=[q('INSERT INTO gg_central_events SELECT ?,?,?,?,? WHERE '+guard,uuid(),id,s.id,b.status,stamp,id)];if(b.status==='rejected')stm.push(q("UPDATE gg_orders SET status='rejected',updated=? WHERE checkout=? AND "+guard,stamp,id,id));stm.push(q("UPDATE gg_central_orders SET status=?,updated=? WHERE checkout=? AND status='received'",b.status,stamp,id));const res=await D.batch(stm);if(!res.at(-1).meta.changes)return fail('Commande déjà traitée',409);return json({ok:true});}
+ return fail('Route inconnue',404);
+}
 if(p==='/api/shop/delivery'){if(s.role!=='ADMIN')return fail('Accès boutique uniquement',403);const shop=await one('SELECT * FROM gg_shops WHERE id=?',s.shop);if(method==='GET'){const config=await getConfig(s.shop);if(config)return json(config);const row=await one('SELECT data FROM gg_data WHERE shop=?',s.shop);return json({city:shop.location||'',districts:[],cities:[],methods:[],wave:legacyWave(row?.data?JSON.parse(row.data):null),usdt:''})}if(method!=='POST'||!activeShop(shop))return fail('Accès interdit',403);let config;try{config=cleanConfig(b)}catch(e){return fail(e.message)}await q('INSERT INTO gg_delivery_config(shop,config) VALUES(?,?) ON CONFLICT(shop) DO UPDATE SET config=excluded.config',s.shop,JSON.stringify(config)).run();await audit('delivery settings',s);return json({ok:true})}
 if(p==='/api/client/delivery-options'&&method==='GET'){if(s.role!=='CLIENT')return fail('Accès client uniquement',403);const state=await getClientState(),out={};for(const id of Object.keys(state.cart)){const x=await offer(id);if(x&&!Object.hasOwn(out,x.shop))out[x.shop]=await getConfig(x.shop)}return json(out)}
 if(p.startsWith('/api/client/')){
@@ -114,6 +124,7 @@ if(p.startsWith('/api/client/')){
  }
  if(p==='/api/client/orders/declare'){
   const order=await one('SELECT * FROM gg_orders WHERE id=? AND uid=?',textVal(b.id,100),s.id);if(!order)return fail('Commande introuvable',404);
+  if(JSON.parse(order.delivery).centralPilot)return fail('Paiement centralisé non disponible dans cette version pilote.',409);
   if(order.status!=='accepted'||order.declaration)return fail('Commande non validée ou règlement déjà déclaré',409);
   const methodPay=textVal(b.method,40),reference=textVal(b.reference,150),payment=JSON.parse(order.delivery).payment||{};
   if(!reference||!['Wave','USDT TRC20','Espèces','Autre'].includes(methodPay)||methodPay==='Wave'&&!payment.wave||methodPay==='USDT TRC20'&&!payment.usdt||b.amount!==order.total)return fail('Mode, référence et montant exact requis');
@@ -136,10 +147,12 @@ if(p.startsWith('/api/client/')){
   const entries=Object.entries(cart);if(!entries.length)return fail('Panier vide');const groups=new Map();
   for(const [id,qty] of entries){const x=await offer(id);if(!x||!Number.isSafeInteger(qty)||qty<1||(x.type==='Produit'&&qty>x.stock))return fail('Un article est indisponible. Vérifiez le panier.');if(b.prices?.[id]!==x.price)return fail('Un prix a changé. Actualisez votre panier.',409);const g=groups.get(x.shop)||{shop:x.shop,name:x.shop_name,lines:[],total:0};g.lines.push({id:x.id,name:x.name,type:x.type,qty,price:x.price,serviceFee:x.serviceFee||0});g.total+=qty*x.price;if(!Number.isSafeInteger(g.total))return fail('Montant invalide');groups.set(x.shop,g);}
   const configsByShop=new Map(await Promise.all([...groups.values()].map(async g=>[g.shop,await getConfig(g.shop)])));const pool=[...groups.values()].filter(g=>g.lines.some(l=>l.type==='Produit')).map(g=>configsByShop.get(g.shop));
-  for(const g of groups.values()){const config=configsByShop.get(g.shop);let shipping;try{shipping=g.lines.every(l=>l.type==='Service')?{mode:'service',city:'',district:'',method:'Prestation de service',fee:0}:pooledDeliveryFee(config,g.lines.filter(l=>l.type==='Produit').reduce((n,l)=>n+l.qty*l.price,0),b.choices?.[g.shop],delivery.location,pool)}catch(e){return fail(g.name+' : '+e.message)}g.subtotal=g.total;g.total+=shipping.fee;const address=shipping.mode==='service'?'Sans livraison':shipping.mode==='pickup'?'Retrait à la boutique':textVal(b.recipient?b.choices?.[g.shop]?.address:delivery.address,500);if(!address)return fail(g.name+' : précisez l’adresse de livraison');g.delivery={...recipient,location:shipping.city,address,shipping,subtotal:g.subtotal,payment:{wave:config?.wave||'',usdt:config?.usdt||''}};if(p==='/api/client/checkout'&&b.totals?.[g.shop]!==g.total)return fail('Frais ou total modifiés. Recalculez votre panier.',409)}
+  for(const g of groups.values()){const config=configsByShop.get(g.shop);let shipping;try{shipping=g.lines.every(l=>l.type==='Service')?{mode:'service',city:'',district:'',method:'Prestation de service',fee:0}:pooledDeliveryFee(config,g.lines.filter(l=>l.type==='Produit').reduce((n,l)=>n+l.qty*l.price,0),b.choices?.[g.shop],delivery.location,pool)}catch(e){return fail(g.name+' : '+e.message)}g.subtotal=g.total;g.total+=shipping.fee;const address=shipping.mode==='service'?'Sans livraison':shipping.mode==='pickup'?'Retrait à la boutique':textVal(b.recipient?b.choices?.[g.shop]?.address:delivery.address,500);if(!address)return fail(g.name+' : précisez l’adresse de livraison');g.delivery={...recipient,location:shipping.city,address,shipping,subtotal:g.subtotal,payment:{wave:config?.wave||'',usdt:config?.usdt||''}};if(!pilot&&p==='/api/client/checkout'&&b.totals?.[g.shop]!==g.total)return fail('Frais ou total modifiés. Recalculez votre panier.',409)}
+  let snapshot=null;if(pilot){snapshot=await tariff();try{centralFees([...groups.values()],snapshot,localFee)}catch(err){return fail(err.message)}for(const g of groups.values()){g.delivery.centralPilot=true;if(p==='/api/client/checkout'&&b.totals?.[g.shop]!==g.total)return fail('Frais modifiés. Recalculez votre panier.',409)}}
   if(p==='/api/client/quote')return json([...groups.values()].map(g=>({shop:g.shop,subtotal:g.subtotal,fee:g.delivery.shipping.fee,review:!!g.delivery.shipping.review,total:g.total})));
   const checkout=uuid(),stamp=now(), guard='EXISTS(SELECT 1 FROM gg_client_state WHERE uid=? AND version=?)';
   const statements=[...groups.values()].map(g=>q(`INSERT INTO gg_orders(id,checkout,uid,shop,shop_name,lines,total,delivery,status,created,updated) SELECT ?,?,?,?,?,?,?,?,'pending',?,? WHERE ${guard}`,uuid(),checkout,s.id,g.shop,g.name,JSON.stringify(g.lines),g.total,JSON.stringify(g.delivery),stamp,stamp,s.id,state.version));
+  if(pilot){statements.push(q('INSERT INTO gg_central_orders SELECT ?,?,\'received\',?,?,? WHERE '+guard,checkout,s.id,JSON.stringify(snapshot),stamp,stamp,s.id,state.version));} 
   statements.push(q("UPDATE gg_client_state SET cart='{}',version=version+1 WHERE uid=? AND version=?",s.id,state.version));
   const results=await D.batch(statements);if(!results.at(-1).meta.changes)return fail('Panier déjà modifié ou commandé',409);return json({checkout,orders:groups.size},201);
  }
@@ -147,10 +160,11 @@ if(p.startsWith('/api/client/')){
 }
 if(p.startsWith('/api/shop/orders')){
  if(s.role!=='ADMIN')return fail('Accès boutique uniquement',403);
- if(p==='/api/shop/orders'&&method==='GET')return json((await all('SELECT * FROM gg_orders WHERE shop=? ORDER BY created DESC',s.shop)).map(orderView));
+ if(p==='/api/shop/orders'&&method==='GET')return json((await all('SELECT * FROM gg_orders WHERE shop=? ORDER BY created DESC',s.shop)).filter(x=>!JSON.parse(x.delivery).centralPilot||false).map(orderView).concat(pilot?(await all("SELECT o.* FROM gg_orders o JOIN gg_central_orders c ON c.checkout=o.checkout WHERE o.shop=? AND c.status='transmitted' ORDER BY o.created DESC",s.shop)).map(orderView):[]));
  if(method!=='POST')return fail('Méthode interdite',405);
  const shopRow=await one('SELECT * FROM gg_shops WHERE id=?',s.shop);if(!activeShop(shopRow))return fail('Abonnement expiré ou compte suspendu',403);
  const order=await one('SELECT * FROM gg_orders WHERE id=? AND shop=?',textVal(b.id,100),s.shop);if(!order)return fail('Commande introuvable',404);
+ if(JSON.parse(order.delivery).centralPilot){const c=await one('SELECT status FROM gg_central_orders WHERE checkout=?',order.checkout);if(c?.status!=='transmitted'||p!=='/api/shop/orders/status')return fail('Action non disponible pour cette commande pilote',409);}
  if(p==='/api/shop/orders/payment-reject'){
   if(order.status!=='accepted'||!order.declaration)return fail('Aucun règlement à vérifier',409);
   const reason=textVal(b.reason,500);if(!reason)return fail('Motif obligatoire');

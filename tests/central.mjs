@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {centralFees,defaultTariff,validateTariff} from '../public/central.js';
+const group=(n,mode='shipping')=>({subtotal:n,total:n,lines:[{type:'Produit',qty:1,price:n}],delivery:{shipping:{mode}}});
+assert.equal(centralFees([group(5000)],defaultTariff,()=>0)[0].total,8000);
+assert.equal(centralFees([group(5000),group(5000)],defaultTariff,()=>0).reduce((a,g)=>a+g.total,0),14500);
+assert.throws(()=>centralFees([group(4999)],defaultTariff,()=>0));
+assert.throws(()=>centralFees(Array.from({length:5},()=>group(5000)),defaultTariff,()=>0));
+assert.throws(()=>centralFees([group(2000001)],defaultTariff,()=>0));
+assert.equal(centralFees([group(1000,'pickup')],defaultTariff,()=>100)[0].total,1000);
+assert.equal(centralFees([group(5000,'local'),group(5000,'local')],defaultTariff,()=>500).reduce((a,g)=>a+g.total,0),11250);
+assert.throws(()=>validateTariff({...defaultTariff,min:4999}));console.log('central tariff tests passed');
