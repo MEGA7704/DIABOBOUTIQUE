@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS gg_shipping_tariffs (id INTEGER PRIMARY KEY CHECK(id=1), tariff TEXT NOT NULL);

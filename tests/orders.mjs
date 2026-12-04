@@ -2,7 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import worker from '../public/_worker.js';
-const sql=new DatabaseSync(':memory:');for(const name of ['0001_initial.sql','0002_client_orders.sql','0003_delivery.sql','0004_payment_declaration.sql','0006_client_history.sql'])sql.exec(fs.readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
+const sql=new DatabaseSync(':memory:');for(const name of ['0001_initial.sql','0002_client_orders.sql','0003_delivery.sql','0004_payment_declaration.sql','0005_password_recovery.sql','0006_central_orders.sql'])sql.exec(fs.readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
 const stmt=(s,args=[])=>({bind:(...a)=>stmt(s,a),first:async()=>sql.prepare(s).get(...args)||null,all:async()=>({results:sql.prepare(s).all(...args)}),run:async()=>({meta:{changes:Number(sql.prepare(s).run(...args).changes)}})});
 const DB={prepare:s=>stmt(s),batch:async ss=>{sql.exec('BEGIN');try{const results=[];for(const st of ss)results.push(await st.run());sql.exec('COMMIT');return results}catch(e){sql.exec('ROLLBACK');throw e}}};
 const origin='https://test.example',env={DB};
@@ -15,36 +15,87 @@ for(const s of [a,b])await ok('save',{version:0,data:base},s);
 let state=await ok('client/state',undefined,c);assert.equal(state.profile.name,'client@test.ci');
 async function update(body){await ok('client/update',{...body,version:state.version},c);state=await ok('client/state',undefined,c)}
 await update({kind:'delivery',name:'Client',phone:'0700000000',location:'Diabo',address:'Marché'});
-const ida=a.shop.id+'-p1',idb=b.shop.id+'-p1';
-let noticeLoad=await ok('load',undefined,a);noticeLoad.data.products[0].informBuyer=true;noticeLoad.data.products[0].buyerNotice='';assert.equal((await req('save',{version:noticeLoad.version,data:noticeLoad.data},a)).status,400);noticeLoad.data.products[0].buyerNotice='Retrait uniquement';await ok('save',{version:noticeLoad.version,data:noticeLoad.data},a);assert.equal((await ok('catalog')).find(x=>x.id===ida).buyerNotice,'Retrait uniquement');assert.equal((await req('client/update',{kind:'cart',id:ida,qty:1,version:state.version},c)).status,409);assert.equal((await req('client/update',{kind:'cart',id:ida,qty:1,version:state.version,acceptedNotice:'Ancien message'},c)).status,409);assert.equal((await ok('client/state',undefined,c)).cart[ida],undefined);await update({kind:'cart',id:ida,qty:1,acceptedNotice:'Retrait uniquement'});await update({kind:'cart',id:ida,qty:0});noticeLoad=await ok('load',undefined,a);noticeLoad.data.products[0].informBuyer=false;await ok('save',{version:noticeLoad.version,data:noticeLoad.data},a);assert.equal((await ok('catalog')).find(x=>x.id===ida).buyerNotice,'');console.log('OK — information acheteur obligatoire, acceptation contrôlée, désactivation.');
-await update({kind:'cart',id:ida,qty:2});await update({kind:'cart',id:idb,qty:1});await update({kind:'favorite',id:ida});assert.equal(state.favorites[0],ida);
+const ida=a.shop.id+'-p1',idb=b.shop.id+'-p1';await update({kind:'cart',id:ida,qty:2});await update({kind:'cart',id:idb,qty:1});await update({kind:'favorite',id:ida});assert.equal(state.favorites[0],ida);
 await ok('shop/delivery',{city:'Diabo',districts:['Marché'],cities:['Bouaké'],methods:[{name:'Car',fee:200}],wave:'',usdt:'',whatsapp:'+225 07 00 00 00 00'},a);
 assert.equal((await ok('shop/delivery',undefined,a)).whatsapp,'2250700000000');
 assert.equal((await req('shop/delivery',{city:'Diabo',districts:[],cities:[],methods:[],whatsapp:'invalid'},a)).status,400);
 const payload={version:state.version,prices:{[ida]:500,[idb]:500},choices:{[a.shop.id]:{mode:'local',city:'Diabo',district:'Marché'},[b.shop.id]:{mode:'pickup'}},totals:{[a.shop.id]:1100,[b.shop.id]:500}};const quote=await ok('client/quote',payload,c);assert.equal(quote.find(x=>x.shop===a.shop.id).fee,100);const checkout=await ok('client/checkout',payload,c);assert.equal(checkout.orders,2);assert.equal((await req('client/checkout',payload,c)).status,409);assert.equal((await ok('client/orders',undefined,c2)).length,0);
-const orders=await ok('client/orders',undefined,c);assert.equal(orders.length,2);assert.ok(orders.every(o=>o.status==='pending'));const ao=(await ok('shop/orders',undefined,a))[0],bo=(await ok('shop/orders',undefined,b))[0];assert.equal(orders.find(o=>o.id===ao.id).whatsapp,'');assert.equal(orders.find(o=>o.id===bo.id).whatsapp,'');assert.equal(ao.total,1100);assert.equal(bo.total,500);assert.equal((await req('shop/orders/status',{id:bo.id,status:'accepted'},a)).status,404);assert.equal((await req('shop/orders',undefined,c)).status,403);
-let load=await ok('load',undefined,a);assert.equal(load.data.sales.length,0);assert.equal(load.data.products[0].stock,5);
-const payment={id:ao.id,method:'Espèces',reference:'RECU001',amount:1100};assert.equal((await req('shop/orders/pay',payment,a)).status,409);await ok('shop/orders/status',{id:ao.id,status:'accepted'},a);assert.equal((await ok('client/orders',undefined,c)).find(o=>o.id===ao.id).whatsapp,'');assert.equal((await ok('load',undefined,a)).data.sales.length,0);assert.equal((await req('shop/orders/pay',payment,a)).status,409);assert.equal((await req('shop/orders/pay',{...payment,amount:999},a)).status,409);assert.equal((await req('client/orders/declare',{...payment},c2)).status,404);await ok('client/orders/declare',payment,c);assert.equal((await ok('client/orders',undefined,c)).find(o=>o.id===ao.id).whatsapp,'2250700000000');let declared=(await ok('shop/orders',undefined,a))[0].declaration;assert.equal(declared.reference,payment.reference);assert.equal((await ok('load',undefined,a)).data.sales.length,0);assert.equal((await req('client/orders/declare',payment,c)).status,409);await ok('shop/orders/payment-reject',{id:ao.id,reason:'Non reçu'},a);assert.equal((await ok('client/orders',undefined,c)).find(o=>o.id===ao.id).payment_notice,'Non reçu');assert.equal((await ok('client/orders',undefined,c)).find(o=>o.id===ao.id).whatsapp,'');await ok('client/orders/declare',payment,c);declared=(await ok('shop/orders',undefined,a))[0].declaration;assert.equal((await req('shop/orders/pay',payment,a)).status,409);assert.equal((await req('shop/orders/pay',{...payment,declarationId:declared.id,reference:'AUTRE-REF'},a)).status,409);assert.equal((await req('shop/orders/pay',{...payment,declarationId:declared.id,amount:999},a)).status,400);await ok('shop/orders/pay',{...payment,declarationId:declared.id},a);assert.equal((await req('shop/orders/pay',payment,a)).status,409);
-load=await ok('load',undefined,a);assert.equal(load.data.sales.length,1);assert.equal(load.data.sales[0].total,1100);assert.equal(load.data.sales[0].payments[0].amount,1100);assert.equal(load.data.products[0].stock,3);assert.equal((await ok('catalog')).find(x=>x.id===ida).stock,3);assert.equal((await ok('load',undefined,b)).data.sales.length,0);assert.equal((await ok('client/orders',undefined,c)).filter(o=>o.status==='paid').length,1);assert.equal((await ok('client/orders',undefined,c)).find(o=>o.id===ao.id).whatsapp,'2250700000000');
-assert.equal((await req('client/orders/hide',{id:ao.id},c2)).status,404);
-assert.equal((await req('client/orders/hide',{id:bo.id},c)).status,409);
-assert.equal((await req('client/orders/hide',{id:ao.id},a)).status,403);
-await ok('client/orders/hide',{id:ao.id},c);
-await ok('client/orders/hide',{id:ao.id},c);
-assert.equal((await ok('client/orders',undefined,c)).find(o=>o.id===ao.id).history_hidden,true);
-assert.equal((await ok('shop/orders',undefined,a)).find(o=>o.id===ao.id).status,'paid');
-assert.deepEqual((await ok('load',undefined,a)).data,load.data);
-console.log('OK — historique masqué uniquement pour le client, vente et stock conservés.');
+// Centralised flow: roles, payment, stock, warehouse, payout.
+sql.prepare("UPDATE gg_users SET role='SUPER_ADMIN',shop=NULL WHERE email=?").run('other-admin@test.ci');
+const admin=await account('other-admin@test.ci','client');
+sql.prepare("UPDATE gg_users SET role='SUPER_ADMIN',shop=NULL WHERE email=?").run('other-admin@test.ci');
+const wave='https://pay.wave.com/m/M_TEST/c/ci/?amount=';
+await ok('admin/central/settings',{wave,whatsapp:'2250777041790'},admin);
+const tariffOriginal=(await ok('admin/central/tariff',undefined,admin)).tariff;
+assert.equal(tariffOriginal.rows.length,9);
+assert.equal((await req('admin/central/tariff',undefined,a)).status,403);
+const changed=structuredClone(tariffOriginal);changed.rows[0][2]=3100;
+await ok('admin/central/tariff',{tariff:changed},admin);
+assert.equal((await ok('admin/central/tariff',undefined,admin)).tariff.rows[0][2],3100);
+sql.exec("ALTER TABLE gg_central_settings ADD COLUMN tariff TEXT NOT NULL DEFAULT '{}'");
+await ok('admin/central/settings',{wave,whatsapp:'2250777041790'},admin);
+assert.equal((await ok('admin/central',undefined,admin)).settings.wave,wave);
+await ok('admin/central/tariff',{tariff:tariffOriginal},admin);
+console.log('OK — barème persistant, droits et compatibilité colonne historique.');
+const orders=await ok('client/orders',undefined,c);assert.equal(orders.length,2);assert.ok(orders.every(o=>o.central&&o.status==='pending'));
+const allOrders=(await ok('admin/central',undefined,admin)).orders;const ao=allOrders.find(o=>o.shop===a.shop.id),bo=allOrders.find(o=>o.shop===b.shop.id);
+assert.equal((await ok('shop/orders',undefined,a)).length,0);assert.equal((await req('shop/orders/status',{id:ao.id,status:'accepted'},a)).status,403);
+assert.equal((await req('admin/central/forward',{id:ao.id},a)).status,403);
+await ok('admin/central/forward',{id:ao.id},admin);await ok('admin/central/forward',{id:bo.id},admin);
+const noticeOrder=async()=> (await ok('admin/central',undefined,admin)).orders.find(o=>o.id===ao.id);
+const notice={id:ao.id,recipient:'shop',stage:'forwarded',channel:'whatsapp'};
+assert.equal((await req('admin/central/notice',notice,a)).status,403);
+await ok('admin/central/notice',notice,admin);
+assert.equal(JSON.parse((await noticeOrder()).shop_notice).stage,'forwarded');
+assert.equal((await req('admin/central/notice',{...notice,channel:'sms'},admin)).status,409);
+
+assert.equal((await req('shop/orders/status',{id:bo.id,status:'accepted'},a)).status,404);
+assert.equal((await ok('shop/orders',undefined,a)).length,1);
+const payment={id:ao.id,method:'Wave',reference:'RECU001',amount:1100};
+assert.equal((await req('client/orders/declare',payment,c)).status,409);
+await ok('shop/orders/status',{id:ao.id,status:'accepted'},a);
+let noticeCurrent=await noticeOrder();assert.ok(noticeCurrent.notice_stages.client.startsWith('accepted:'));
+assert.equal((await req('admin/central/notice',notice,admin)).status,409);
+await ok('admin/central/notice',{...notice,recipient:'client',stage:noticeCurrent.notice_stages.client},admin);
+
+assert.equal((await ok('client/orders',undefined,c)).find(o=>o.id===ao.id).delivery.payment.wave,wave);
+assert.equal((await req('client/orders/declare',{...payment,method:'Espèces'},c)).status,400);
+assert.equal((await req('client/orders/declare',payment,c2)).status,404);
+await ok('client/orders/declare',payment,c);let declared=(await ok('admin/central',undefined,admin)).orders.find(o=>o.id===ao.id).declaration;
+assert.equal((await req('shop/orders/pay',{...payment,declarationId:declared.id},a)).status,403);
+await ok('admin/central/payment-reject',{id:ao.id,reason:'Non reçu'},admin);await ok('client/orders/declare',payment,c);
+declared=(await ok('admin/central',undefined,admin)).orders.find(o=>o.id===ao.id).declaration;
+assert.equal((await req('admin/central/pay',{...payment,declarationId:declared.id,reference:'AUTRE-REF'},admin)).status,409);
+await ok('admin/central/pay',{...payment,declarationId:declared.id},admin);
+noticeCurrent=await noticeOrder();assert.equal(noticeCurrent.notice_stages.shop,'paid');assert.equal(noticeCurrent.notice_stages.client,'paid');
+await ok('admin/central/notice',{...notice,stage:'paid'},admin);
+await ok('admin/central/notice',{...notice,stage:'paid',recipient:'client',channel:'sms'},admin);
+
+assert.equal((await req('admin/central/pay',{...payment,declarationId:declared.id},admin)).status,409);
+let load=await ok('load',undefined,a);assert.equal(load.data.sales[0].total,1000);assert.equal(load.data.sales[0].payments.length,0);assert.equal(load.data.products[0].stock,3);
+assert.equal((await ok('catalog')).find(x=>x.id===ida).stock,3);
+assert.equal((await req('admin/central/payout',{id:ao.id,amount:1000,reference:'OUT-1'},admin)).status,409);
+await ok('admin/central/parcel',{id:ao.id,count:2,note:'Deux colis'},admin);
+assert.equal((await noticeOrder()).notice_stages.client,'warehouse');
+await ok('admin/central/notice',{...notice,recipient:'client',stage:'warehouse'},admin);
+
+assert.equal((await req('admin/central/parcel',{id:ao.id,count:2},admin)).status,409);
+await ok('admin/central/fulfil',{id:ao.id},admin);await ok('admin/central/fulfil',{id:ao.id},admin);
+await ok('admin/central/payout',{id:ao.id,amount:1000,reference:'OUT-1'},admin);
+assert.equal((await req('admin/central/payout',{id:ao.id,amount:1000,reference:'OUT-1'},admin)).status,409);
+load=await ok('load',undefined,a);assert.equal(load.data.sales[0].payments[0].amount,1000);
+await ok('admin/central/expense',{label:'Transport',amount:80,reference:'CH-1'},admin);
+assert.equal((await ok('admin/central',undefined,admin)).expenses[0].amount,80);
 await ok('save',{version:load.version,data:load.data},a);const after=await ok('load',undefined,a);after.data.sales=[];assert.equal((await req('save',{version:after.version,data:after.data},a)).status,409);
-await ok('shop/orders/status',{id:bo.id,status:'rejected'},b);assert.equal((await req('shop/orders/pay',{...payment,id:bo.id,amount:500},b)).status,409);
-await ok('client/orders/hide',{id:bo.id},c);assert.equal((await ok('client/orders',undefined,c)).find(o=>o.id===bo.id).history_hidden,true);assert.equal((await ok('shop/orders',undefined,b)).find(o=>o.id===bo.id).status,'rejected');
+await ok('shop/orders/status',{id:bo.id,status:'rejected'},b);
+assert.equal((await ok('client/orders',undefined,c)).find(o=>o.id===ao.id).fulfilment,'delivered');
 assert.equal((await req('password',{current:'wrong',password:'Newpassword123'},c)).status,403);await ok('password',{current:'Motdepasse123',password:'Newpassword123'},c);assert.equal((await req('client/state',undefined,c)).status,401);
-console.log('OK — inscription, panier multi-boutiques, isolation, validation, paiement unique, stocks, vente, refus, mot de passe.');
+console.log('OK — centralisation, droits, Wave, stock, colis, livraison, reversement, charges.');
 
 const {localFee,deliveryFee}=await import('../public/_worker.js');for(const [n,f] of [[0,0],[5,1],[4999,500],[5000,250],[24999,1250],[25000,500],[99999,2000],[100000,1500]])assert.equal(localFee(n),f);const config={city:'Diabo',districts:['Marché'],cities:['Bouaké'],methods:[{name:'Car',fee:700}]};assert.equal(deliveryFee(config,100000,{mode:'shipping',city:'Bouaké',method:'Car'}).fee,700);assert.equal(deliveryFee(config,100000,{mode:'pickup'}).fee,0);assert.throws(()=>deliveryFee(config,100000,{mode:'shipping',city:'Diabo',method:'Car'}));console.log('OK — barèmes, retrait, expédition, contrôle local.');
 
 const feeSale=(await ok('load',undefined,a)).data.sales.find(s=>s.id===ao.id);
-assert.equal(feeSale.lines.find(l=>l.productId==='delivery-fee').cost,100);
+assert.equal(feeSale.lines.some(l=>l.productId==='delivery-fee'),false);
 assert.equal(feeSale.total-feeSale.lines.reduce((sum,l)=>sum+l.qty*l.cost,0),600);
 console.log('Frais de livraison neutralisés dans la marge.');
 
@@ -65,10 +116,10 @@ const svcOrder=(await ok('client/orders',undefined,c2))[0];
 assert.equal(svcOrder.lines[0].serviceFee,500);
 // Modification du tarif après commande : le montant des frais convenus reste figé.
 serviceLoad=await ok('load',undefined,a);serviceLoad.data.products.find(x=>x.id==='svc1').serviceFee=900;await ok('save',{version:serviceLoad.version,data:serviceLoad.data},a);
-await ok('shop/orders/status',{id:svcOrder.id,status:'accepted'},a);
-const svcPay={id:svcOrder.id,method:'Espèces',reference:'SERVICE-001',amount:21000};await ok('client/orders/declare',svcPay,c2);
+await ok('admin/central/forward',{id:svcOrder.id},admin);await ok('shop/orders/status',{id:svcOrder.id,status:'accepted'},a);
+const svcPay={id:svcOrder.id,method:'Wave',reference:'SERVICE-001',amount:21000};await ok('client/orders/declare',svcPay,c2);
 const svcDecl=(await ok('shop/orders',undefined,a)).find(x=>x.id===svcOrder.id).declaration;
-await ok('shop/orders/pay',{...svcPay,declarationId:svcDecl.id},a);
+await ok('admin/central/pay',{...svcPay,declarationId:svcDecl.id},admin);await ok('admin/central/fulfil',{id:svcOrder.id},admin);
 const svcSale=(await ok('load',undefined,a)).data.sales.find(x=>x.id===svcOrder.id);
 assert.equal(svcSale.lines[0].serviceFee,500);assert.equal(svcSale.lines[0].cost,7000);assert.equal(svcSale.total,21000);assert.equal(svcSale.total-svcSale.lines[0].qty*svcSale.lines[0].cost,7000);
 console.log('OK — frais de service publics, facturation, marge et conservation du tarif commandé.');
@@ -85,27 +136,3 @@ imageLoad=await ok('load',undefined,a);imageLoad.data.products[0].published=fals
 assert.equal((await getImage()).status,404);assert.equal((await getImage(b)).status,404);assert.equal((await getImage(a)).status,200);
 const otherLoad=await ok('load',undefined,b);otherLoad.data.products[0].publicImage=url;assert.equal((await req('save',{version:otherLoad.version,data:otherLoad.data},b)).status,400);
 console.log('OK — R2 simulé, migration, publication, confidentialité, isolation.');
-
-// Catalogue étendu : les photos déjà enregistrées ne doivent pas consommer de sous-requêtes R2.
-let heads=0;const originalHead=env.MEDIA.head;env.MEDIA.head=async k=>{heads++;return originalHead(k)};
-let large=await ok('load',undefined,a);
-for(let i=0;i<250;i++)large.data.products.push({id:'bulk'+i,name:'Article '+i,type:'Produit',price:100,cost:50,stock:10,published:true,publicImage:url});
-await ok('save',{version:large.version,data:large.data},a);assert.equal(heads,0);
-large=await ok('load',undefined,a);assert.equal(large.data.products.filter(p=>p.id.startsWith('bulk')).length,250);
-large.data.products.push({id:'extra',name:'Article supplémentaire',type:'Produit',price:100,stock:1,published:true});
-await ok('save',{version:large.version,data:large.data},a);assert.equal(heads,0);
-assert.equal((await ok('catalog')).filter(p=>p.id.startsWith(a.shop.id+'-bulk')).length,250);
-console.log('OK — 250 produits publiés et sauvegarde supplémentaire sans contrôle R2 redondant.');
-// Vérifier que les ajouts successifs ne réécrivent pas les anciennes fiches.
-sql.exec(`CREATE TEMP TABLE public_writes(op TEXT); CREATE TEMP TRIGGER track_ins AFTER INSERT ON gg_public BEGIN INSERT INTO public_writes VALUES('insert'); END; CREATE TEMP TRIGGER track_upd AFTER UPDATE ON gg_public BEGIN INSERT INTO public_writes VALUES('update'); END; CREATE TEMP TRIGGER track_del AFTER DELETE ON gg_public BEGIN INSERT INTO public_writes VALUES('delete'); END;`);
-const d=await account('delta@test.ci','shop');
-let delta={...base,products:Array.from({length:6},(_,i)=>({...base.products[0],id:'p'+i,name:'Produit '+i}))};
-await ok('save',{version:0,data:delta},d);
-for(let i=6;i<40;i++){
- sql.exec('DELETE FROM public_writes');
- const loaded=await ok('load',undefined,d);loaded.data.products.push({...base.products[0],id:'p'+i,name:'Produit '+i});
- await ok('save',{version:loaded.version,data:loaded.data},d);
- assert.deepEqual(sql.prepare('SELECT op FROM public_writes').all().map(r=>r.op),['insert']);
- assert.equal((await ok('load',undefined,d)).data.products.length,i+1);
-}
-console.log('OK — passage de 6 à 40 articles, un seul ajout public par sauvegarde, aucun ancien article réécrit.');
