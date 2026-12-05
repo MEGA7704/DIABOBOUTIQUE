@@ -230,3 +230,9 @@ assert.ok(ui.includes('data-journal-detail')&&ui.includes('journalSearch')&&ui.i
 assert.match(style,/\.central-register th,\.central-register td\{white-space:nowrap;overflow:hidden;text-overflow:ellipsis/);
 assert.match(style,/\.central-finance-summary \.admin-stats\{grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
 console.log('OK — V10.10 : registres compacts, colonnes fixes, détails du journal, filtres et résumé financier horizontal.');
+assert.ok(ui.includes("compactTable('central-balances'")&&ui.includes('data-balance-detail')&&ui.includes('printCentral'));
+assert.ok(ui.includes('central-payment-inline')&&ui.includes('centralPaymentMsg')&&ui.includes("api('admin/central/settings'"));
+assert.ok(ui.includes('central-tariff-settings')&&ui.includes('tariffCount')&&ui.includes("api('admin/central/tariff'"));
+assert.match(style,/\.central-tariff input\{text-align:right/);
+assert.match(style,/\.central-balances th:nth-child\(n\+3\):nth-child\(-n\+6\)\{text-align:right/);
+console.log('OK — V10.11 : registre des bilans, paiement horizontal, paliers éditables et alignés.');

@@ -92,3 +92,28 @@ main[aria-busy="true"]::before{content:"Chargement de la section…";position:fi
 .central-movement-detail dt{color:#526780;font-weight:650}.central-movement-detail dd{margin:0;overflow-wrap:anywhere}
 @media(max-width:950px){.central-finance-summary .admin-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.central-finance-summary .admin-stats strong{font-size:clamp(13px,2vw,24px)}}
 @media(max-width:600px){.central-finance-summary .admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-workspace .central-expense-inline{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.central-expense-inline button{width:100%;padding:8px 3px}.central-register .warehouse-actions{gap:2px}.central-register .warehouse-actions button{padding:6px 1px;font-size:8px}.central-register th,.central-register td{padding:8px 3px}.central-register .compact-status{padding:3px 1px}}
+
+/* V10.11 — bilans, paiement central et tarification. */
+.central-balances th:nth-child(2){text-align:center}
+.central-balances th:nth-child(n+3):nth-child(-n+6){text-align:right}
+.central-balances .finance-in{color:#176745}.central-balances .balance-due{color:#1557d6}
+.admin-workspace .central-balances-panel #printCentral{margin:0;white-space:nowrap}
+.admin-workspace #centralSettings.central-payment-inline{max-width:none;grid-template-columns:minmax(0,2.3fr) minmax(0,1.15fr) minmax(0,auto);gap:14px}
+.admin-workspace #centralSettings.central-payment-inline label:first-child{grid-column:auto}
+.central-payment-inline label,.central-tariff-settings label{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.central-payment-inline button,.central-toolbar button{white-space:nowrap;min-width:0}
+.central-tariff-settings{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:15px;align-items:end}
+.central-tariff-settings label{display:grid;gap:7px;color:#354c69;font-weight:650;font-size:13px}
+.central-tariff-settings .tariff-switch{display:flex;align-items:center;gap:8px;min-height:44px}
+.central-tariff-settings input[type=number],.central-tariff input{box-sizing:border-box;width:100%;min-width:0;max-width:100%;border:1px solid #cbd7e6;border-radius:7px;background:#fff;color:#142844;padding:9px 7px;font:inherit;font-variant-numeric:tabular-nums}
+.central-tariff-settings input[type=number]{min-height:44px}
+.central-tariff input{text-align:right;font-size:clamp(10px,1vw,13px)}
+.central-tariff th:nth-child(n+2):nth-child(-n+6){text-align:right}
+.central-tariff .tariff-index{text-align:center;font-weight:750;color:#526780;font-variant-numeric:tabular-nums}
+.central-tariff .warehouse-actions .tariff-remove{background:#fff0f1;color:#a92738;border-color:#f5ccd1}
+.central-toolbar{display:flex;align-items:center;flex-wrap:nowrap;gap:8px;min-width:0}
+.central-toolbar button{overflow:hidden;text-overflow:ellipsis;font-size:clamp(10px,1vw,13px);padding:9px 12px}
+.central-toolbar #tariffAdd{background:#eef4fc;color:#154682;border:1px solid #cbd9eb}
+@media(max-width:750px){.central-tariff-settings{gap:6px}.central-tariff-settings label{font-size:10px}.central-tariff input{padding:6px 2px}.central-tariff input::-webkit-inner-spin-button{appearance:none}.central-tariff input[type=number]{appearance:textfield}.central-toolbar{gap:3px}.central-toolbar button{padding:7px 4px}.admin-workspace .central-tariff-panel .warehouse-title h2{font-size:clamp(11px,2.5vw,18px);overflow:hidden;text-overflow:ellipsis}.admin-workspace .central-balances-panel .warehouse-title h2{font-size:clamp(12px,2.5vw,18px);overflow:hidden;text-overflow:ellipsis}.admin-workspace .central-balances-panel #printCentral{font-size:10px;padding:8px 5px}}
+@media(max-width:600px){.admin-workspace #centralSettings.central-payment-inline{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.admin-workspace #centralSettings.central-payment-inline label:first-child{grid-column:1/-1}.central-payment-inline label{font-size:11px}.central-tariff-panel .warehouse-title{gap:4px}.central-tariff-panel .warehouse-count{padding:2px 5px}}
+@media print{.central-balances th:last-child,.central-balances td:last-child{visibility:hidden}.central-balances th,.central-balances td{white-space:normal;overflow-wrap:anywhere}}

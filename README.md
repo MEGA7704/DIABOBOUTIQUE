@@ -1,4 +1,4 @@
-# DIABO BOUTIQUE V10.10 — Commandes et trésorerie professionnelles
+# DIABO BOUTIQUE V10.11 — Interfaces Super Admin harmonisées
 
 ## Déploiement obligatoire
 
@@ -283,3 +283,10 @@ Réintégration ciblée depuis V9.9.10 dans V10.4 : suppression logique des arti
 - La trésorerie affiche les six indicateurs sur une ligne sur grand écran, un formulaire de charge horizontal et un journal avec recherche, filtre entrée/sortie et détails complets. Les calculs financiers et le serveur restent inchangés.
 - Sur écrans étroits, les indicateurs et le formulaire s'adaptent à la largeur disponible ; les cellules restent sur une seule ligne. Aucune nouvelle migration SQL.
 - Tests locaux : TESTS-V10.10.txt. Rendu navigateur et production non vérifiés.
+
+### V10.11 — Bilans, paiement central et tarification
+- Bilans des boutiques : registre horizontal, montants alignés, détail par boutique, impression conservée.
+- Paiement central : lien Wave, WhatsApp et validation alignés sur grand écran ; adaptation sur petit écran ; confirmation d'enregistrement intégrée à la page.
+- Tarification : paramètres minimum/maximum/activation alignés, paliers numérotés, champs éditables de largeur proportionnée, ajout/suppression/enregistrement conservés.
+- Les calculs, les neuf paliers existants et les API serveur ne sont pas modifiés. Aucune migration supplémentaire.
+- Tests automatisés : TESTS-V10.11.txt. Le rendu navigateur et la production restent à vérifier.
