@@ -1,0 +1,27 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> diabo-boutique@10.12.0 test
+> node --check public/_worker.js && node --check public/app.js && node tests/orders.mjs && node tests/service-pricing.mjs && node tests/service-fees.mjs && node tests/sale-delete.mjs && node tests/cash-period.mjs && node tests/delivery-scope.mjs && node tests/central.mjs && node tests/catalog.mjs
+
+OK — barème persistant, droits et compatibilité colonne historique.
+OK — V10.6 : classement, retrait des commandes, isolation, ventes conservées, retrait idempotent des favoris.
+OK — centralisation, droits, Wave, stock, colis, livraison, reversement, charges.
+OK — barèmes, retrait, expédition, contrôle local.
+Frais de livraison neutralisés dans la marge.
+OK — frais de service publics, facturation, marge et conservation du tarif commandé.
+OK — R2 simulé, migration, publication, confidentialité, isolation.
+OK — V10.5 : information acheteur obligatoire, acceptation exacte, suppression logique et ventes préservées.
+OK — dépôt groupé, contrôle des droits, refus de doublon, bordereau unique 100 × 150 mm, QR local.
+OK — V10.8 : bordereau type facture, tableau articles, dimensions portrait, registre horizontal et actions de détail.
+OK — V10.9 : bordereau de livraison individuel, accès après dépôt, QR associé, signatures, format 100 × 150 mm.
+OK — V10.10 : registres compacts, colonnes fixes, détails du journal, filtres et résumé financier horizontal.
+OK — V10.11 : registre des bilans, paiement horizontal, paliers éditables et alignés.
+OK — champs conditionnels pour tous les modes de facturation.
+OK — vente manuelle, frais dans résumé et marge, remise, anciennes ventes et livraison.
+Suppression vente : stock, doublons, protections et validation OK
+Suppression groupée atomique sur copie : OK
+Trésorerie : périodes, report initial, solde final, modes et mois vide OK
+Destinations client : local, hors ville, tarifs fixes et refus de destinations invalides OK
+Listes cumulées et tarifs de référence vérifiés
+central tariff tests passed
+OK — 250 créations successives, rechargements, références uniques, modification, archivage, protection des omissions et doublons.

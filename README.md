@@ -1,4 +1,14 @@
-# DIABO BOUTIQUE V10.11 — Interfaces Super Admin harmonisées
+# DIABO BOUTIQUE V10.12 — Catalogue sécurisé
+
+## Mise à jour V10.12
+
+- Correction de l’identifiant résiduel du formulaire : un nouvel article ne remplace plus l’article précédemment modifié.
+- Références générées au-delà du maximum existant, y compris les articles archivés ; aucun plafond de cinq ou six articles.
+- Protection serveur contre la disparition accidentelle d’articles dans un instantané incomplet. La suppression explicite reste un archivage ; la restauration volontaire d’une sauvegarde reste possible après confirmation.
+- Aucune nouvelle migration D1. Conserver la base et les liaisons existantes. Déployer le dossier public complet, fermer les anciens onglets de gestion et effectuer un rechargement forcé.
+- Test local : 250 ajouts consécutifs et rechargements, modification et archivage ; voir TESTS-V10.12.txt. Le catalogue repose toujours sur un instantané D1 (limite technique de 1,7 million de caractères, hors images R2) : aucune limite fixe en nombre d’articles, mais capacité non infinie.
+- Les produits déjà écrasés ne sont pas reconstitués par le correctif. Consulter une sauvegarde antérieure ou une restauration D1 sur une copie distincte ; ne jamais écraser la base active pour récupérer un seul produit.
+
 
 ## Déploiement obligatoire
 
