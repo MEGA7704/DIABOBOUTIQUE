@@ -1,0 +1,21 @@
+
+> diabo-boutique@10.5.0 test
+> node --check public/_worker.js && node --check public/app.js && node tests/orders.mjs && node tests/service-pricing.mjs && node tests/service-fees.mjs && node tests/sale-delete.mjs && node tests/cash-period.mjs && node tests/delivery-scope.mjs && node tests/central.mjs
+
+(node:854) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+OK — barème persistant, droits et compatibilité colonne historique.
+OK — centralisation, droits, Wave, stock, colis, livraison, reversement, charges.
+OK — barèmes, retrait, expédition, contrôle local.
+Frais de livraison neutralisés dans la marge.
+OK — frais de service publics, facturation, marge et conservation du tarif commandé.
+OK — R2 simulé, migration, publication, confidentialité, isolation.
+OK — V10.5 : information acheteur obligatoire, acceptation exacte, suppression logique et ventes préservées.
+OK — champs conditionnels pour tous les modes de facturation.
+OK — vente manuelle, frais dans résumé et marge, remise, anciennes ventes et livraison.
+Suppression vente : stock, doublons, protections et validation OK
+Suppression groupée atomique sur copie : OK
+Trésorerie : périodes, report initial, solde final, modes et mois vide OK
+Destinations client : local, hors ville, tarifs fixes et refus de destinations invalides OK
+Listes cumulées et tarifs de référence vérifiés
+central tariff tests passed

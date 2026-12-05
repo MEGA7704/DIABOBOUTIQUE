@@ -1,3 +1,4 @@
+import {selectClientOrders} from '../public/client-history.js';
 import {DatabaseSync} from 'node:sqlite';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -67,6 +68,9 @@ await ok('admin/central/payment-reject',{id:ao.id,reason:'Non reçu'},admin);awa
 declared=(await ok('admin/central',undefined,admin)).orders.find(o=>o.id===ao.id).declaration;
 assert.equal((await req('admin/central/pay',{...payment,declarationId:declared.id,reference:'AUTRE-REF'},admin)).status,409);
 await ok('admin/central/pay',{...payment,declarationId:declared.id},admin);
+assert.equal((await req('client/orders/hide',{id:ao.id},c)).status,409);
+assert.equal((await req('client/orders/hide',{id:bo.id},c)).status,409);
+assert.equal(selectClientOrders(await ok('client/orders',undefined,c),true).length,0);
 noticeCurrent=await noticeOrder();assert.equal(noticeCurrent.notice_stages.shop,'paid');assert.equal(noticeCurrent.notice_stages.client,'paid');
 await ok('admin/central/notice',{...notice,stage:'paid'},admin);
 await ok('admin/central/notice',{...notice,stage:'paid',recipient:'client',channel:'sms'},admin);
@@ -89,6 +93,16 @@ assert.equal((await ok('admin/central',undefined,admin)).expenses[0].amount,80);
 await ok('save',{version:load.version,data:load.data},a);const after=await ok('load',undefined,a);after.data.sales=[];assert.equal((await req('save',{version:after.version,data:after.data},a)).status,409);
 await ok('shop/orders/status',{id:bo.id,status:'rejected'},b);
 assert.equal((await ok('client/orders',undefined,c)).find(o=>o.id===ao.id).fulfilment,'delivered');
+const beforeHide=await ok('client/orders',undefined,c);
+assert.deepEqual(selectClientOrders(beforeHide,true).map(o=>o.id),[ao.id]);
+assert.deepEqual(selectClientOrders(beforeHide,false).map(o=>o.id),[bo.id]);
+assert.equal((await req('client/orders/hide',{id:ao.id},c2)).status,404);
+assert.equal((await req('client/orders/hide',{id:ao.id},a)).status,403);
+await ok('client/orders/hide',{id:ao.id},c);await ok('client/orders/hide',{id:bo.id},c);await ok('client/orders/hide',{id:ao.id},c);
+const hidden=await ok('client/orders',undefined,c);assert.ok(hidden.every(o=>o.history_hidden));assert.equal(selectClientOrders(hidden,true).length,0);assert.equal(selectClientOrders(hidden,false).length,0);
+assert.equal((await ok('admin/central',undefined,admin)).orders.length,2);assert.equal((await ok('load',undefined,a)).data.sales[0].total,1000);
+state=await ok('client/state',undefined,c);await update({kind:'favorite-remove',id:ida});assert.equal(state.favorites.length,0);await update({kind:'favorite-remove',id:ida});assert.equal(state.favorites.length,0);
+console.log('OK — V10.6 : classement, retrait des commandes, isolation, ventes conservées, retrait idempotent des favoris.');
 assert.equal((await req('password',{current:'wrong',password:'Newpassword123'},c)).status,403);await ok('password',{current:'Motdepasse123',password:'Newpassword123'},c);assert.equal((await req('client/state',undefined,c)).status,401);
 console.log('OK — centralisation, droits, Wave, stock, colis, livraison, reversement, charges.');
 
@@ -136,3 +150,53 @@ imageLoad=await ok('load',undefined,a);imageLoad.data.products[0].published=fals
 assert.equal((await getImage()).status,404);assert.equal((await getImage(b)).status,404);assert.equal((await getImage(a)).status,200);
 const otherLoad=await ok('load',undefined,b);otherLoad.data.products[0].publicImage=url;assert.equal((await req('save',{version:otherLoad.version,data:otherLoad.data},b)).status,400);
 console.log('OK — R2 simulé, migration, publication, confidentialité, isolation.');
+
+// V10.5 : information obligatoire, contrôle serveur et suppression logique.
+let noticeLoad=await ok('load',undefined,b);
+const product={id:'notice1',name:'Article avec information',type:'Produit',price:750,cost:300,stock:10,published:true,informBuyer:true,buyerNotice:'Disponible sur commande.'};
+noticeLoad.data.products.push({...product,buyerNotice:'  '});
+assert.equal((await req('save',{version:noticeLoad.version,data:noticeLoad.data},b)).status,400);
+noticeLoad.data.products.pop();noticeLoad.data.products.push(product);
+await ok('save',{version:noticeLoad.version,data:noticeLoad.data},b);
+const noticeId=b.shop.id+'-notice1';
+assert.equal((await ok('catalog')).find(x=>x.id===noticeId).buyerNotice,product.buyerNotice);
+let ns=await ok('client/state',undefined,c2);
+const cartBody={kind:'cart',id:noticeId,qty:1,version:ns.version};
+assert.equal((await req('client/update',cartBody,c2)).status,409);
+assert.equal((await req('client/update',{...cartBody,acceptedNotice:'Ancien message'},c2)).status,409);
+assert.equal((await ok('client/state',undefined,c2)).cart[noticeId],undefined);
+await ok('client/update',{...cartBody,acceptedNotice:product.buyerNotice},c2);
+ns=await ok('client/state',undefined,c2);assert.equal(ns.cart[noticeId],1);
+assert.equal((await req('client/update',{...cartBody,qty:2,version:ns.version},c2)).status,409);
+noticeLoad=await ok('load',undefined,b);const preservedSales=JSON.stringify(noticeLoad.data.sales);
+const archived=noticeLoad.data.products.find(x=>x.id===product.id);archived.archived=true;
+await ok('save',{version:noticeLoad.version,data:noticeLoad.data},b);
+assert.equal((await ok('catalog')).some(x=>x.id===noticeId),false);
+const afterArchive=await ok('load',undefined,b);assert.equal(afterArchive.data.products.find(x=>x.id===product.id).archived,true);assert.equal(afterArchive.data.products.find(x=>x.id===product.id).published,false);assert.equal(JSON.stringify(afterArchive.data.sales),preservedSales);
+assert.equal((await req('client/update',{...cartBody,qty:2,version:ns.version,acceptedNotice:product.buyerNotice},c2)).status,400);
+await ok('client/update',{...cartBody,qty:0,version:ns.version},c2);
+console.log('OK — V10.5 : information acheteur obligatoire, acceptation exacte, suppression logique et ventes préservées.');
+
+// V10.7 : dépôt groupé atomique et accès réservé au Super Admin.
+const seed=(id,shop,lines,status='paid',fulfilment='preparing')=>sql.prepare("INSERT INTO gg_orders(id,checkout,uid,shop,shop_name,lines,total,delivery,status,created,updated,central,fulfilment) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)").run(id,id,'test-client',shop,'Boutique test',JSON.stringify(lines),1000,JSON.stringify({name:'Client test',phone:'0700000000',location:'Diabo',address:'Marché'}),status,Date.now(),Date.now(),1,fulfilment);
+const physical=[{name:'Article',qty:2,type:'Produit'}];
+seed('deposit-a',a.shop.id,physical);seed('deposit-b',a.shop.id,physical);seed('deposit-c',b.shop.id,physical);seed('deposit-service',a.shop.id,[{type:'Service'}]);
+const dp={ids:['deposit-a','deposit-b'],count:3};
+assert.equal((await req('admin/central/deposit',dp,a)).status,403);
+assert.equal((await req('admin/central/deposit',dp)).status,401);
+assert.equal((await req('admin/central',undefined,c2)).status,403);
+assert.equal((await req('admin/central/deposit',{...dp,ids:['deposit-a','deposit-c']},admin)).status,409);
+assert.equal((await req('admin/central/deposit',{...dp,ids:['deposit-a','deposit-service']},admin)).status,409);
+assert.equal((await req('admin/central/deposit',{...dp,ids:['deposit-a','deposit-a']},admin)).status,400);
+assert.equal(sql.prepare("SELECT fulfilment FROM gg_orders WHERE id='deposit-a'").get().fulfilment,'preparing');
+const dep=await ok('admin/central/deposit',dp,admin);
+assert.match(dep.reference,/^DEP-/);
+const stored=(await ok('admin/central',undefined,admin)).orders.filter(o=>dp.ids.includes(o.id));
+assert.equal(stored.length,2);assert.ok(stored.every(o=>o.fulfilment==='warehouse'&&o.parcel.reference===dep.reference&&o.parcel.count===3));
+assert.equal((await req('admin/central/deposit',dp,admin)).status,409);
+assert.equal((await req('admin/central/deposit',{ids:['deposit-a','deposit-c'],count:1},admin)).status,409);
+assert.equal(sql.prepare("SELECT fulfilment FROM gg_orders WHERE id='deposit-c'").get().fulfilment,'preparing');
+const {groupDeposits,labelHTML,depositUrl}=await import('../public/deposit-label.js');
+const g=groupDeposits(stored)[0];assert.equal(g.orders.length,2);assert.equal(g.count,3);
+const html=labelHTML(g,origin);assert.match(html,/size:100mm 100mm/);assert.match(html,/deposit-a/);assert.match(html,/deposit-b/);assert.match(html,/QR DE SUIVI/);assert.match(html,/<svg/);assert.ok(!depositUrl(origin,g.reference).includes('Client'));
+console.log('OK — dépôt groupé, contrôle des droits, refus de doublon, étiquette unique 100 × 100 mm, QR local.');

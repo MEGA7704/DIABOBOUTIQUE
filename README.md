@@ -1,4 +1,4 @@
-# DIABO BOUTIQUE V10.1 — Notifications manuelles
+# DIABO BOUTIQUE V10.7 — Dépôts groupés et étiquettes
 
 ## Déploiement obligatoire
 
@@ -240,3 +240,24 @@ Navigation interne sans rechargement complet entre les sections Super Admin, cli
 
 ## V10.3 — Suivi des notifications manuelles
 Après envoi réel via WhatsApp ou SMS, confirmer le canal utilisé. Les deux liens sont désactivés pour ce destinataire et cette étape, avec date de confirmation. Les notifications de la nouvelle étape sont disponibles automatiquement. Données persistées dans D1 (colonnes shop_notice/client_notice de la migration 0006). Aucun accusé de réception externe ni historique exhaustif des étapes : le dernier envoi par destinataire est conservé. Aucune migration supplémentaire.
+
+### V10.5 — Catalogue et information acheteur
+Réintégration ciblée depuis V9.9.10 dans V10.4 : suppression logique des articles avec confirmation, exclusion des articles archivés du catalogue, des étiquettes et des nouvelles ventes manuelles ; conservation des références historiques. Option Informer l’acheteur (message obligatoire, 2 000 caractères maximum), confirmation avant ajout et augmentation de quantité, vérification de l’information côté serveur. Données dans le JSON existant : aucune migration supplémentaire pour ces deux fonctions. Les tests npm et les contrôles syntaxiques locaux passent. Le rendu navigateur et le déploiement Cloudflare ne sont pas vérifiés. Les limites du circuit centralisé V10.4 restent applicables (voir LIMITES-V10.4.md).
+
+### V10.6 — Espace client
+- Favoris en liste verticale, retrait explicite même pour les articles indisponibles.
+- Les commandes centralisées payées mais non livrées restent dans Mes commandes ; les commandes livrées et prestations terminées passent dans l'historique. Les anciennes commandes non centralisées payées restent dans l'historique. Les refusées restent dans Mes commandes jusqu'au retrait.
+- Le retrait personnel des commandes refusées ou terminées ne modifie ni la vente ni la commande originale. La nouvelle table `gg_client_hidden_orders` est créée à la demande ; migration idempotente `0011_client_hidden_orders.sql` disponible. Les anciens masquages `client_history_hidden`, si présents, sont respectés.
+- Liens vers les fiches publiques des articles dans l'historique (les articles retirés du catalogue restent indisponibles), sans bouton de relance.
+- Tests locaux : `npm test` sous Node 22 ; voir `TESTS-V10.6.txt`. Interface et déploiement Cloudflare non testés en production. Les limites financières documentées dans `LIMITES-V10.4.md` restent applicables.
+
+
+### V10.7 — Étiquette récapitulative de dépôt
+- Super Admin > Entrepôt > Enregistrer le dépôt : sélectionner les commandes physiques payées, en préparation, de la même boutique (1 à 40), puis saisir le nombre total de colis réellement reçus.
+- Une opération atomique associe une référence DEP unique à toutes les commandes. Les anciens dépôts individuels restent consultables et imprimables.
+- Après enregistrement, le dépôt apparaît dans le registre avec les informations complètes et le bouton d'impression. Une seule page de 100 × 100 mm est générée, indépendamment du nombre de colis.
+- Choisir le papier 100 × 100 mm, l'échelle 100 %, sans marges ni en-têtes/pieds de page. Si les informations dépassent la capacité physique, la version abrégée le signale et renvoie au détail via le QR.
+- QR généré localement sans prestataire externe, contient uniquement une URL et la référence du dépôt. Le détail nécessite une session Super Admin. Les données imprimées restent confidentielles : utiliser les étiquettes dans le circuit logistique autorisé.
+- Aucun nouveau schéma D1 pour cette version : réutilisation de gg_orders.parcel. Les migrations précédentes doivent rester appliquées. Sauvegarder les données avant déploiement.
+- Tests : voir TESTS-V10.7.txt. L'impression matérielle et la production Cloudflare restent à vérifier.
+- QRCode for JavaScript, Kazuhiko Arase, MIT, modules locaux issus de qrcode-terminal 0.12.0 ; voir THIRD-PARTY-NOTICES.txt.
