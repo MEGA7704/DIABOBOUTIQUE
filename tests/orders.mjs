@@ -212,3 +212,21 @@ assert.ok(ui.includes('deposit-register')&&ui.includes('data-deposit-view')&&ui.
 assert.match(style,/\.warehouse-table\{width:100%;table-layout:fixed/);
 assert.match(style,/\.warehouse-table th,\.warehouse-table td\{white-space:nowrap;overflow:hidden;text-overflow:ellipsis/);
 console.log('OK — V10.8 : bordereau type facture, tableau articles, dimensions portrait, registre horizontal et actions de détail.');
+const {canPrintDelivery,deliveryHTML}=await import('../public/deposit-label.js');
+assert.ok(canPrintDelivery(stored[0]));
+assert.ok(!canPrintDelivery({...stored[0],parcel:null}));
+assert.ok(!canPrintDelivery({...stored[0],status:'pending'}));
+assert.ok(!canPrintDelivery({...stored[0],lines:[{type:'Service'}]}));
+assert.ok(canPrintDelivery({...stored[0],fulfilment:'delivered'}));
+const bl=deliveryHTML(stored.find(o=>o.id==='deposit-a'),origin,Date.UTC(2026,11,5));
+assert.match(bl,/BORDEREAU DE LIVRAISON/);assert.match(bl,/size:100mm 150mm/);assert.match(bl,/BL-deposit-a/);
+assert.ok(!bl.includes('deposit-b'));assert.match(bl,/DESTINATAIRE/);assert.match(bl,/Remis par/);assert.match(bl,/Reçu par/);assert.match(bl,/<svg/);
+assert.ok(ui.includes('delivery-label')&&ui.includes('data-delivery-print'));
+assert.throws(()=>deliveryHTML({...stored[0],status:'pending'},origin));
+console.log('OK — V10.9 : bordereau de livraison individuel, accès après dépôt, QR associé, signatures, format 100 × 150 mm.');
+
+assert.ok(ui.includes("compactTable('central-orders'")&&ui.includes("compactTable('central-legacy'")&&ui.includes("compactTable('central-journal'"));
+assert.ok(ui.includes('data-journal-detail')&&ui.includes('journalSearch')&&ui.includes('journalType'));
+assert.match(style,/\.central-register th,\.central-register td\{white-space:nowrap;overflow:hidden;text-overflow:ellipsis/);
+assert.match(style,/\.central-finance-summary \.admin-stats\{grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+console.log('OK — V10.10 : registres compacts, colonnes fixes, détails du journal, filtres et résumé financier horizontal.');

@@ -1,4 +1,4 @@
-# DIABO BOUTIQUE V10.8 — Bordereaux et registre de l’entrepôt
+# DIABO BOUTIQUE V10.10 — Commandes et trésorerie professionnelles
 
 ## Déploiement obligatoire
 
@@ -269,3 +269,17 @@ Réintégration ciblée depuis V9.9.10 dans V10.4 : suppression logique des arti
 - Registre des dépôts sous forme de tableau de largeur fixe, sans retour à la ligne ni barre de défilement horizontal. Les valeurs longues sont abrégées visuellement et accessibles intégralement via Détails. Les actions des commandes sont accessibles depuis un bouton Actions, afin de préserver la largeur du registre.
 - Aucune migration D1 supplémentaire. Les dépôts existants conservent leurs références et restent imprimables.
 - Tests locaux automatisés : TESTS-V10.8.txt. Le rendu navigateur n'a pas pu être vérifié car le binaire Chromium local est absent ; vérifier à l'écran et sur l'imprimante avant production.
+
+### V10.9 — Bordereau de livraison
+- Le bordereau de dépôt V10.8 reste inchangé. Un bordereau de livraison individuel par commande physique payée et reçue à l'entrepôt est désormais imprimable depuis Entrepôt > Actions, Détails de la commande ou Détails du dépôt.
+- Format portrait 100 × 150 mm ; référence BL dérivée de l'identifiant de commande, référence du dépôt, boutique, destinataire, adresse, mode de livraison, date d'édition, statut enregistré, articles et quantités, zones de signature du remettant et du destinataire.
+- Le QR renvoie au dépôt associé, après authentification Super Admin. L'impression ne modifie pas les statuts et ne confirme pas la remise. Les commandes livrées restent réimprimables.
+- Pour une liste trop longue, le bordereau affiche un avertissement et renvoie au détail intégral dans le dépôt via le QR.
+- Aucun changement du schéma D1. Tests automatisés : TESTS-V10.9.txt. Le rendu à l'imprimante et dans le navigateur de production reste à vérifier.
+
+### V10.10 — Commandes générales et Trésorerie générale
+- Registres compacts à colonnes fixes, une ligne par enregistrement, valeurs longues abrégées visuellement et consultation complète dans les détails.
+- Les commandes conservent leurs actions métier, notifications et impressions, regroupées sous Actions. L'historique antérieur utilise également le registre horizontal.
+- La trésorerie affiche les six indicateurs sur une ligne sur grand écran, un formulaire de charge horizontal et un journal avec recherche, filtre entrée/sortie et détails complets. Les calculs financiers et le serveur restent inchangés.
+- Sur écrans étroits, les indicateurs et le formulaire s'adaptent à la largeur disponible ; les cellules restent sur une seule ligne. Aucune nouvelle migration SQL.
+- Tests locaux : TESTS-V10.10.txt. Rendu navigateur et production non vérifiés.

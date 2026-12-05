@@ -67,3 +67,28 @@ main[aria-busy="true"]::before{content:"Chargement de la section…";position:fi
 .deposit-register th:nth-child(5),.deposit-register th:nth-child(6),.warehouse-orders th:nth-child(5){text-align:center}
 .warehouse-action-short{display:none}
 @media(max-width:600px){.warehouse-action-label{display:none}.warehouse-action-short{display:inline}.warehouse-table .warehouse-actions{gap:2px}.warehouse-table .warehouse-actions button{font-size:9px}.warehouse-orders .warehouse-actions button{font-size:8px;padding:6px 1px}}
+.warehouse-delivery-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.warehouse-delivery-list button{background:#eef4fc;color:#154682;border:1px solid #cbd9eb}
+
+/* V10.10 — commandes et trésorerie : registres horizontaux. */
+.central-register{width:100%;table-layout:fixed}
+.central-register th,.central-register td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.central-register th{font-weight:750}
+.central-register .compact-status{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;padding:5px 7px;font-size:inherit}
+.central-register-money{text-align:right;font-weight:750;font-variant-numeric:tabular-nums}
+.central-orders th:nth-child(6),.central-legacy th:nth-child(4),.central-journal th:nth-child(4),.central-journal th:nth-child(5){text-align:right}
+.central-register .warehouse-actions button{min-width:0}
+.central-finance-summary .admin-stats{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.central-finance-summary .admin-stats .card{min-width:0;padding:14px 12px}
+.central-finance-summary .admin-stats strong,.central-finance-summary .admin-stats small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.central-finance-summary .admin-stats strong{font-size:clamp(12px,1.45vw,24px)}
+.central-finance-summary .admin-stats .card:nth-child(1){border-top-color:#17834f}
+.central-finance-summary .admin-stats .card:nth-child(2),.central-finance-summary .admin-stats .card:nth-child(3){border-top-color:#b94d35}
+.admin-workspace .central-expense-inline{max-width:none;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.4fr) minmax(0,auto);gap:12px}
+.admin-workspace .central-expense-inline label{min-width:0;white-space:nowrap;overflow:hidden;font-size:clamp(10px,1vw,13px)}
+.admin-workspace .central-expense-inline button{white-space:nowrap;font-size:clamp(10px,1vw,13px);min-width:0}
+.central-journal .finance-in{color:#176745}.central-journal .finance-out{color:#a92738}
+.central-movement-detail{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px}
+.central-movement-detail dt{color:#526780;font-weight:650}.central-movement-detail dd{margin:0;overflow-wrap:anywhere}
+@media(max-width:950px){.central-finance-summary .admin-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.central-finance-summary .admin-stats strong{font-size:clamp(13px,2vw,24px)}}
+@media(max-width:600px){.central-finance-summary .admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-workspace .central-expense-inline{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.central-expense-inline button{width:100%;padding:8px 3px}.central-register .warehouse-actions{gap:2px}.central-register .warehouse-actions button{padding:6px 1px;font-size:8px}.central-register th,.central-register td{padding:8px 3px}.central-register .compact-status{padding:3px 1px}}
