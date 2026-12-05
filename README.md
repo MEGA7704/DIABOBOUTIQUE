@@ -1,4 +1,4 @@
-# DIABO BOUTIQUE V10.7 — Dépôts groupés et étiquettes
+# DIABO BOUTIQUE V10.8 — Bordereaux et registre de l’entrepôt
 
 ## Déploiement obligatoire
 
@@ -261,3 +261,11 @@ Réintégration ciblée depuis V9.9.10 dans V10.4 : suppression logique des arti
 - Aucun nouveau schéma D1 pour cette version : réutilisation de gg_orders.parcel. Les migrations précédentes doivent rester appliquées. Sauvegarder les données avant déploiement.
 - Tests : voir TESTS-V10.7.txt. L'impression matérielle et la production Cloudflare restent à vérifier.
 - QRCode for JavaScript, Kazuhiko Arase, MIT, modules locaux issus de qrcode-terminal 0.12.0 ; voir THIRD-PARTY-NOTICES.txt.
+
+
+### V10.8 — Bordereau de dépôt 10 × 15 cm et registre horizontal
+- Le bordereau logistique utilise une présentation de type facture : logo, référence, boutique, date, statistiques, tableau des articles par commande, destinataire, destination et QR de suivi. Il ne constitue pas une facture de vente.
+- Format portrait 100 mm de largeur × 150 mm de hauteur, à imprimer à 100 %, sans marges ni en-têtes. Une seule étiquette par dépôt ; si le contenu dépasse la capacité, un résumé explicite et le QR donnent accès au document complet.
+- Registre des dépôts sous forme de tableau de largeur fixe, sans retour à la ligne ni barre de défilement horizontal. Les valeurs longues sont abrégées visuellement et accessibles intégralement via Détails. Les actions des commandes sont accessibles depuis un bouton Actions, afin de préserver la largeur du registre.
+- Aucune migration D1 supplémentaire. Les dépôts existants conservent leurs références et restent imprimables.
+- Tests locaux automatisés : TESTS-V10.8.txt. Le rendu navigateur n'a pas pu être vérifié car le binaire Chromium local est absent ; vérifier à l'écran et sur l'imprimante avant production.

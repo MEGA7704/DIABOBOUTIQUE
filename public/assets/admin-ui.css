@@ -43,3 +43,27 @@ main[aria-busy="true"]::before{content:"Chargement de la section…";position:fi
 @media(max-width:950px){.site-header #mainNav:has(#adminLogout){justify-content:flex-start}.site-header #mainNav.open{max-height:65vh;overflow:auto}}
 @media(max-width:600px){.admin-workspace{gap:12px}.admin-workspace .card{padding:15px}.admin-workspace .central-form,.admin-workspace .central-filters{grid-template-columns:1fr}.admin-workspace .central-form button{width:100%}.admin-workspace .admin-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.admin-workspace .admin-stats .card{padding:12px}.admin-workspace .admin-stats strong{font-size:18px}.admin-workspace .admin-actions{min-width:145px}}
 @media print{.site-header,footer,#centralRefresh,#printCentral{display:none!important}.admin-workspace,.admin-workspace .card{background:white;box-shadow:none;border:0;padding:0}.admin-workspace .admin-table-wrap{overflow:visible}.admin-workspace .admin-table{font-size:10pt}}
+
+/* V10.8 — registre entrepôt : colonnes fixes et actions réunies. */
+.warehouse-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.admin-workspace .warehouse-title h2{margin:0;white-space:nowrap}
+.warehouse-count{display:inline-block;border-radius:16px;background:#eaf1ff;color:#1557d6;font-size:12px;padding:3px 9px;vertical-align:middle}
+.warehouse-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:clamp(10px,1vw,13px);text-align:left;margin:12px 0 0}
+.warehouse-table th,.warehouse-table td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:12px 8px;border-bottom:1px solid #e0e7f0;vertical-align:middle}
+.warehouse-table th{background:#eaf0f8;color:#304a6b;font-weight:750;font-size:clamp(9px,.9vw,12px)}
+.warehouse-table tbody tr:nth-child(even){background:#f8faff}
+.warehouse-table tbody tr:hover{background:#eff5ff}
+.warehouse-table .warehouse-ref{font-weight:750;color:#163961}
+.warehouse-table .warehouse-number{text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.deposit-register col:nth-child(1){width:25%}.deposit-register col:nth-child(2){width:20%}.deposit-register col:nth-child(3){width:12%}.deposit-register col:nth-child(4){width:15%}.deposit-register col:nth-child(5){width:6%}.deposit-register col:nth-child(6){width:8%}.deposit-register col:nth-child(7){width:14%}
+.warehouse-orders col:nth-child(1){width:13%}.warehouse-orders col:nth-child(2){width:23%}.warehouse-orders col:nth-child(3){width:25%}.warehouse-orders col:nth-child(4){width:14%}.warehouse-orders col:nth-child(5){width:11%}.warehouse-orders col:nth-child(6){width:14%}
+.warehouse-actions{display:flex;flex-wrap:nowrap;align-items:center;gap:5px}
+.warehouse-table .warehouse-actions button{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(9px,.9vw,12px);padding:8px 5px;border:1px solid #cbd9eb;border-radius:7px;background:#eef4fc;color:#154682;font-weight:650}
+.warehouse-table .warehouse-actions button:last-child{background:#1557d6;color:#fff;border-color:#1557d6}
+.warehouse-detail article{padding:12px 0;border-bottom:1px solid #dfe7f1;overflow-wrap:anywhere}
+.warehouse-dialog .warehouse-actions{margin-top:15px}
+.warehouse-dialog .admin-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+@media(max-width:750px){.warehouse-table th,.warehouse-table td{padding:8px 3px}.warehouse-table .warehouse-actions button{padding:6px 2px}.deposit-register col:nth-child(1){width:19%}.deposit-register col:nth-child(2){width:16%}.deposit-register col:nth-child(3){width:12%}.deposit-register col:nth-child(4){width:16%}.deposit-register col:nth-child(5){width:7%}.deposit-register col:nth-child(6){width:9%}.deposit-register col:nth-child(7){width:21%}.warehouse-orders col:nth-child(6){width:21%}.warehouse-orders col:nth-child(3){width:18%}}
+.deposit-register th:nth-child(5),.deposit-register th:nth-child(6),.warehouse-orders th:nth-child(5){text-align:center}
+.warehouse-action-short{display:none}
+@media(max-width:600px){.warehouse-action-label{display:none}.warehouse-action-short{display:inline}.warehouse-table .warehouse-actions{gap:2px}.warehouse-table .warehouse-actions button{font-size:9px}.warehouse-orders .warehouse-actions button{font-size:8px;padding:6px 1px}}
